@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from devtext import files, markdown, motions, search
+from devtext import files, markdown, motions, recent, search
 from devtext.document import TextDocument, has_mixed_newlines
 
 
@@ -227,3 +227,24 @@ def test_failed_save_keeps_a_recovery_copy(tmp_path):
     assert Path(recovery).read_text() == "precious"
     os.unlink(recovery)
     assert path.read_text() == "old"
+
+
+def test_recent_files_are_newest_first_without_repeats(tmp_path):
+    store = tmp_path / "config" / "recent.json"
+    paths = [tmp_path / f"{n}.txt" for n in range(recent.LIMIT + 5)]
+    for path in paths:
+        path.write_text("")
+        recent.add(store, path)
+    recent.add(store, paths[-3])
+    loaded = recent.load(store)
+    assert loaded[:3] == [paths[-3], paths[-1], paths[-2]]
+    assert len(loaded) == recent.LIMIT
+    paths[-1].unlink()
+    assert paths[-1] not in recent.load(store)
+
+
+@pytest.mark.parametrize("content", ["{", "{}", "[1, null]"])
+def test_damaged_recent_files_are_empty(tmp_path, content):
+    store = tmp_path / "recent.json"
+    store.write_text(content)
+    assert recent.load(store) == []

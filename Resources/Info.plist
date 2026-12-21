@@ -24,7 +24,24 @@
             <key>LSItemContentTypes</key>
             <array>
                 <string>net.daringfireball.markdown</string>
-                <string>public.plain-text</string>
+                <string>public.text</string>
+            </array>
+        </dict>
+        <dict>
+            <key>CFBundleTypeName</key><string>Text document</string>
+            <key>CFBundleTypeRole</key><string>Editor</string>
+            <key>LSHandlerRank</key><string>Alternate</string>
+            <key>CFBundleTypeExtensions</key>
+            <array>
+                <string>vs</string><string>fs</string><string>vert</string><string>frag</string><string>glsl</string><string>hlsl</string>
+                <string>json5</string><string>jsonl</string><string>ndjson</string><string>toml</string><string>ini</string><string>cfg</string>
+                <string>conf</string><string>env</string><string>properties</string><string>lock</string><string>log</string><string>tex</string>
+                <string>bib</string><string>rst</string><string>adoc</string><string>org</string><string>qmd</string><string>rmd</string>
+                <string>do</string><string>ado</string><string>r</string><string>jl</string><string>lua</string><string>rs</string>
+                <string>go</string><string>kt</string><string>cs</string><string>vb</string><string>vbs</string><string>ps1</string>
+                <string>sql</string><string>graphql</string><string>proto</string><string>scss</string><string>less</string><string>tcss</string>
+                <string>vue</string><string>svelte</string><string>jsx</string><string>tsx</string><string>csv</string><string>tsv</string>
+                <string>diff</string><string>patch</string>
             </array>
         </dict>
     </array>

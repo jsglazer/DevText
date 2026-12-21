@@ -5,6 +5,7 @@ The app reads the window title. When DEVTEXT_HOST is set the title carries the d
 Sources/DevTextCore/HostState.swift.
 
 The title ``DEVTEXT;open`` asks the app to show its Open panel. The state follows it straight away.
+``DEVTEXT;open;<percent-encoded path>`` asks it to open that file in its own window.
 """
 
 import os
@@ -16,6 +17,10 @@ OPEN_REQUEST = "DEVTEXT;open"
 
 def is_hosted() -> bool:
     return "DEVTEXT_HOST" in os.environ
+
+
+def open_request(path: Path) -> str:
+    return f"{OPEN_REQUEST};{quote(str(path))}"
 
 
 def title(path: Path | None, unsaved: bool, background: str) -> str:

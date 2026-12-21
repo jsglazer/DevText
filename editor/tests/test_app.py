@@ -1,9 +1,11 @@
 """Tests that drive the whole app with keys."""
 
+import re
+
 import pytest
 from textual import events
 
-from devtext import host
+from devtext import host, recent
 from devtext.app import DevTextApp
 from devtext.dialogs import ChoiceDialog, CommandsDialog, OpenDialog, PathDialog
 
@@ -422,3 +424,121 @@ async def test_quitting_with_edits_still_queued_does_not_crash(make):
         for _ in range(20):
             app.editor.insert("x")
     assert app._exception is None
+
+
+def bar(app):
+    return app.query_one("#command-bar").render().plain
+
+
+async def test_command_bar_shows_the_time_and_command(make):
+    app = make()
+    async with app.run_test() as pilot:
+        for keys, expected in [
+            ("j", "Down: j"), ("3 l", "Right: 3l"), ("g g", "Top: gg"), ("4 G", "Go to line 4: 4G"),
+            ("2 g g", "Go to line 2: 2gg"), ("ctrl+d", "Half a page down: ^d"), ("s", "Saved note.md"),
+            ("alt+l", "Show line numbers"), ("i", "Insert mode: i"), ("ctrl+e", "End of line: ^e"),
+            ("x", "End of line: ^e"), ("escape", "Navigate mode: esc"), ("u", "Undo: u"),
+            ("alt+b", "Hide sidebar"), ("/ c a t enter", "Go to result: cat (1 of 2)"),
+        ]:  # fmt: skip
+            await pilot.press(*keys.split())
+            await pilot.pause()
+            assert re.fullmatch(r"\d\d-\d\d \d\d:\d\d:\d\d " + re.escape(expected), bar(app)), (
+                keys,
+                bar(app),
+            )
+
+
+async def test_bars_and_sidebar_do_not_overlap(make):
+    app = make()
+    async with app.run_test(size=(100, 24)):
+        assert app.query_one("#command-bar").region.y == 23
+        assert app.status.region.y == 22
+        assert app.sidebar.region.bottom == app.editor.region.bottom == 22
+
+
+async def test_arrows_move_through_results_from_the_search_box(make):
+    app = make("cat\ncat\ncat")
+    async with app.run_test() as pilot:
+        await pilot.press("/", "c", "a", "t")
+        for key, row in [("down", 1), ("down", 2), ("down", 0), ("up", 2), ("up", 1)]:
+            await pilot.press(key)
+            assert app.editor.cursor_location == (row, 0)
+            assert app.sidebar.results.highlighted == row
+            assert app.sidebar.search_input.has_focus
+        await pilot.press("enter")
+        assert app.editor.has_focus
+        assert app.editor.cursor_location == (1, 0)
+        # Editing forgets the place in the results. Return still goes to one.
+        await pilot.press("i", "x", "escape", "/")
+        assert app.match_index is None
+        await pilot.press("enter")
+        assert app.editor.has_focus
+        assert app.match_index == 1
+        await pilot.press("/", "z", "down", "up", "enter")
+        assert app.sidebar.search_input.has_focus
+
+
+async def test_recent_files_open_from_the_sidebar(make, tmp_path, monkeypatch):
+    monkeypatch.delenv("DEVTEXT_HOST", raising=False)
+    async with make("one", "one.md").run_test():
+        pass
+    app = make("two", "two.json")
+    async with app.run_test() as pilot:
+        assert [path.name for path in app.sidebar.recent_files] == ["two.json", "one.md"]
+        await pilot.press("ctrl+tab")
+        assert app.sidebar.recent.display
+        assert not app.sidebar.outline.display
+        assert app.editor.has_focus
+        await pilot.press("alt+tab")
+        assert app.sidebar.recent.has_focus
+        await pilot.press("ctrl+tab")
+        assert app.sidebar.outline.has_focus
+        await pilot.press("alt+r", "G", "enter")
+        await pilot.pause()
+        assert app.editor.text == "one"
+        assert app.editor.has_focus
+        assert [path.name for path in app.sidebar.recent_files] == ["one.md", "two.json"]
+        names = [command.title for command in app.get_system_commands(app.screen)]
+        assert "Open recent: two.json" in names
+        assert "Open recent: one.md" not in names
+        (tmp_path / "two.json").unlink()
+        app.open_recent(tmp_path / "two.json")
+        assert app.path.name == "one.md"
+    app = make("three", "three.md")
+    async with app.run_test():
+        assert app.sidebar.recent.display
+
+
+async def test_recent_files_use_a_new_window_in_the_mac_app(make, tmp_path, monkeypatch):
+    monkeypatch.setenv("DEVTEXT_HOST", "1")
+    app = make("abc")
+    other = tmp_path / "a b.txt"
+    other.write_text("x")
+    async with app.run_test() as pilot:
+        recent.add(app.recent_path, other)
+        app.check_recent()
+        written = []
+        monkeypatch.setattr(app._driver, "write", written.append)
+        await pilot.press("alt+r", "g", "enter")
+        await pilot.pause()
+        assert any(text.startswith("\x1b]2;DEVTEXT;open;/") and "a%20b.txt" in text for text in written)
+        assert app.editor.text == "abc"
+
+
+async def test_windows_keep_each_others_options(make):
+    first, second = make(), make()
+    async with first.run_test() as pilot:
+        await pilot.press("alt+l")
+    async with second.run_test() as pilot:
+        await pilot.press("ctrl+tab")
+    saved = make().settings
+    assert saved.line_numbers
+    assert saved.recent_files
+
+
+@pytest.mark.parametrize("name", ["a.txt", "a.json", "a.vs", "a.py", "a.yaml", "a.unknown", "Makefile"])
+async def test_any_text_format_opens(make, name):
+    app = make('{"a": 1}\n# b\n', name)
+    async with app.run_test() as pilot:
+        await pilot.press("i", "x", "escape", "s")
+        assert app.path.read_text() == 'x{"a": 1}\n# b\n'

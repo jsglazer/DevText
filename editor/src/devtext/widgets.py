@@ -1,4 +1,7 @@
-"""The sidebar and the status bar."""
+"""The sidebar, the status bar and the command bar."""
+
+from datetime import datetime
+from pathlib import Path
 
 from textual.app import ComposeResult
 from textual.binding import Binding
@@ -7,6 +10,7 @@ from textual.content import Content
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
+from . import recent
 from .editor import INSERT
 from .markdown import Heading
 from .search import Match, excerpt
@@ -31,30 +35,52 @@ class NavList(OptionList):
     ]
 
 
+class SearchInput(Input):
+    """The search box. Up and down move through the results while it keeps the focus."""
+
+    BINDINGS = [
+        Binding("down", "app.step_result(1)", show=False),
+        Binding("up", "app.step_result(-1)", show=False),
+    ]
+
+
 class Sidebar(Vertical):
     DEFAULT_CSS = """
-    Sidebar { dock: left; height: 1fr; }
+    Sidebar { height: 1fr; }
     Sidebar.-hidden { display: none; }
     Sidebar Static { height: 1; }
     Sidebar Input, Sidebar Input:focus { border: none; height: 1; }
     Sidebar.-no-query #search-results { display: none; }
+    Sidebar #recent, Sidebar.-recent #outline { display: none; }
+    Sidebar.-recent #recent { display: block; }
     """
 
     def __init__(self) -> None:
         super().__init__(id="sidebar", classes="-no-query")
         self.headings: list[Heading] = []
+        self.recent_files: list[Path] = []
 
     def compose(self) -> ComposeResult:
-        yield Static("Outline", classes="sidebar-title")
+        yield Static("Outline", id="list-title", classes="sidebar-title")
         yield NavList(id="outline")
+        yield NavList(id="recent")
         yield Static("Search", id="search-title", classes="sidebar-title")
-        yield Input(placeholder="Find in this document", id="search-input", select_on_focus=True)
+        yield SearchInput(placeholder="Find in this document", id="search-input", select_on_focus=True)
         yield Static("", id="search-count")
         yield NavList(id="search-results")
 
     @property
     def outline(self) -> NavList:
         return self.query_one("#outline", NavList)
+
+    @property
+    def recent(self) -> NavList:
+        return self.query_one("#recent", NavList)
+
+    @property
+    def top_list(self) -> NavList:
+        """The outline or the recent files, whichever is showing."""
+        return self.recent if self.has_class("-recent") else self.outline
 
     @property
     def results(self) -> NavList:
@@ -65,13 +91,38 @@ class Sidebar(Vertical):
         return self.query_one("#search-input", Input)
 
     def focus_section(self, step: int) -> None:
-        """Move to the next (1) or previous (-1) of the outline, the search box and the results."""
-        sections = [self.outline, self.search_input]
+        """Move to the next (1) or previous (-1) of the top list, the search box and the results."""
+        sections = [self.top_list, self.search_input]
         if self.results.option_count:
             sections.append(self.results)
         focused = [index for index, section in enumerate(sections) if section.has_focus]
         start = focused[0] if focused else (-1 if step > 0 else 0)
         sections[(start + step) % len(sections)].focus()
+
+    def show_top_list(self, recent_files: bool) -> None:
+        """Show the recent files or the outline. If the other one had the focus, the new one takes it."""
+        had_focus = self.top_list.has_focus
+        self.set_class(recent_files, "-recent")
+        self.query_one("#list-title", Static).update("Recent files" if recent_files else "Outline")
+        if had_focus:
+            self.top_list.focus()
+
+    def show_recent(self, paths: list[Path]) -> None:
+        if paths == self.recent_files:
+            return
+        old, kept = self.recent_files, self.recent.highlighted
+        self.recent_files = paths
+        names = [path.name for path in paths]
+        self.recent.clear_options()
+        self.recent.add_options(
+            Option(Content(path.name + (f"  {recent.label(path)}" if names.count(path.name) > 1 else "")))
+            for path in paths
+        )
+        # Stay on the same file, even if it moved in the list.
+        if kept is not None and old[kept] in paths:
+            self.recent.highlighted = paths.index(old[kept])
+        elif paths:
+            self.recent.highlighted = 0
 
     def show_outline(self, headings: list[Heading]) -> None:
         old, self.headings = self.headings, headings
@@ -114,13 +165,13 @@ class Sidebar(Vertical):
         else:
             text = f"{current + 1:,} of {total:,}"
         self.query_one("#search-count", Static).update(Content(text))
-        if current is not None and current < self.results.option_count and not self.results.has_focus:
-            self.results.highlighted = current
+        if current is not None and not self.results.has_focus:
+            self.results.highlighted = current if current < self.results.option_count else None
 
 
 class StatusBar(Horizontal):
     DEFAULT_CSS = """
-    StatusBar { dock: bottom; height: 1; }
+    StatusBar { height: 1; }
     StatusBar #mode { width: auto; padding: 0 1; }
     StatusBar #hints { width: 1fr; padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis; }
     StatusBar #info { width: auto; padding: 0 1; text-wrap: nowrap; }
@@ -177,3 +228,20 @@ class StatusBar(Horizontal):
             ]
         )
         self.query_one("#info", Static).update(content)
+
+
+class CommandBar(Static):
+    """The bottom line: the last command, after the time it ran."""
+
+    DEFAULT_CSS = """
+    CommandBar { height: 1; padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis; }
+    """
+    COMPONENT_CLASSES = {"command--time"}
+
+    def __init__(self) -> None:
+        super().__init__(id="command-bar")
+
+    def show(self, command: str) -> None:
+        time = Content(datetime.now().strftime("%m-%d %H:%M:%S"))
+        style = self.get_visual_style("command--time", partial=True)
+        self.update(Content("").join([time.stylize(style), Content(f" {command}")]))

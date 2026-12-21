@@ -10,13 +10,18 @@ from . import files
 @dataclass
 class Settings:
     line_numbers: bool = False
+    # The top of the sidebar lists recent files instead of the outline.
+    recent_files: bool = False
 
 
 def load(path: Path) -> Settings:
     """Read the options. A missing or damaged file gives the defaults."""
     try:
         values = json.loads(path.read_text(encoding="utf-8"))
-        return Settings(line_numbers=values.get("line_numbers") is True)
+        return Settings(
+            line_numbers=values.get("line_numbers") is True,
+            recent_files=values.get("recent_files") is True,
+        )
     except (OSError, ValueError, AttributeError):
         return Settings()
 

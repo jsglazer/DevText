@@ -25,6 +25,15 @@ public struct HostState: Equatable, Sendable {
     /// The title that asks the app to show its Open panel.
     public static let openRequest = "DEVTEXT;open"
 
+    /// The file that a title asks the app to open: `DEVTEXT;open;<percent-encoded path>`.
+    public static func requestedFile(title: String) -> String? {
+        let prefix = openRequest + ";"
+        guard title.hasPrefix(prefix),
+              let path = String(title.dropFirst(prefix.count)).removingPercentEncoding, path.hasPrefix("/")
+        else { return nil }
+        return path
+    }
+
     public var isUnsaved: Bool
     public var background: PageColor?
     /// Nil for a document that has never been saved.

@@ -17,6 +17,7 @@ from textual.strip import Strip
 from textual.widgets import TextArea
 
 from . import markdown, motions
+from .commands import INSERT_KEYS, NAVIGATE_KEYS, describe
 from .document import TextDocument
 from .search import Match
 
@@ -80,6 +81,13 @@ class Editor(TextArea):
 
     class CommandsRequested(Message):
         """The m key was pressed."""
+
+    class CommandRun(Message):
+        """A key ran one of the editor's own commands."""
+
+        def __init__(self, description: str) -> None:
+            super().__init__()
+            self.description = description
 
     class StepRequested(Message):
         """n (1) or N (-1) was pressed."""
@@ -191,12 +199,14 @@ class Editor(TextArea):
             event.stop()
             event.prevent_default()
             if self.mode == INSERT:
+                self._report(INSERT_KEYS, "escape")
                 self.enter_navigate()
             else:
                 self._reset_keys()
                 self.selection = Selection.cursor(self.cursor_location)
             return
         if self.mode == INSERT:
+            self._report(INSERT_KEYS, event.key)
             return  # TextArea's own handler runs next.
         key = _ALIASES.get(event.key) or (event.character if event.is_printable else event.key)
         if key is not None and self._navigate(key):
@@ -206,6 +216,17 @@ class Editor(TextArea):
             # Unused letters do nothing, rather than reaching other key bindings.
             event.stop()
             event.prevent_default()
+        else:
+            self._report(NAVIGATE_KEYS, event.key)
+
+    def on_paste(self) -> None:
+        if self.mode == INSERT:
+            self.post_message(self.CommandRun("Paste"))
+
+    def _report(self, names: dict[str, str], key: str, typed: str | None = None) -> None:
+        """Tell the command bar about a key, if it is a command."""
+        if name := names.get(key):
+            self.post_message(self.CommandRun(describe(name, typed or key)))
 
     def _navigate(self, key: str) -> bool:
         """Run one navigate-mode key. Returns False if the key means nothing here."""
@@ -216,6 +237,7 @@ class Editor(TextArea):
         had_count = bool(self._count)
         count = int(self._count or 1)
         after_g = self._pending_g
+        typed = self.pending_keys + key
         self._reset_keys()
 
         lines = self.document.lines
@@ -253,6 +275,10 @@ class Editor(TextArea):
             self._replay(self.redo, count)
         else:
             return False
+        if key in ("g", "G") and had_count and not self._pending_g:
+            self.post_message(self.CommandRun(describe(f"Go to line {count}", typed)))
+        else:
+            self._report(NAVIGATE_KEYS, "gg" if after_g and key == "g" else key, typed)
         return True
 
     def _move_rows(self, rows: int) -> None:

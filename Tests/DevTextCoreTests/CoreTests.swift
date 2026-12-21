@@ -1,4 +1,5 @@
 import DevTextCore
+import Foundation
 import Testing
 
 @Test func parsesAStateReport() throws {
@@ -49,4 +50,28 @@ func rejectsBadColours(hex: String) {
     #expect(FontSize.clamp(2) == 8)
     #expect(FontSize.clamp(100) == 48)
     #expect(FontSize.clamp(15) == 15)
+}
+
+@Test func readsAnOpenRequest() {
+    #expect(HostState.requestedFile(title: "DEVTEXT;open;/a%3B%C3%A9%20b.md") == "/a;é b.md")
+    #expect(HostState.requestedFile(title: HostState.openRequest) == nil)
+    #expect(HostState.requestedFile(title: "DEVTEXT;0;#ffffff;/a") == nil)
+    #expect(HostState(title: "DEVTEXT;open;/a") == nil)
+}
+
+@Test func recentFilesWithTheSameNameShowTheirFolder() {
+    let titles = RecentFiles.entries(["/a/note.md", "/b/note.md", "/b/other.txt"]).map(\.title)
+    #expect(titles == ["note.md — /a", "note.md — /b", "other.txt"])
+}
+
+@Test func recentFilesSkipMissingOnesAndDamage() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let list = folder.appendingPathComponent("recent.json")
+    #expect(RecentFiles.load(from: list).isEmpty)
+    try JSONEncoder().encode([list.path, "/no/such/file"]).write(to: list)
+    #expect(RecentFiles.load(from: list).map(\.path) == [list.path])
+    try Data("{".utf8).write(to: list)
+    #expect(RecentFiles.load(from: list).isEmpty)
 }

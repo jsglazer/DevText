@@ -110,6 +110,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalP
     @objc func selectAllText(_: Any?) { terminal.send(EditorKey.selectAll) }
     @objc func findText(_: Any?) { terminal.send(EditorKey.search) }
     @objc func showOutline(_: Any?) { terminal.send(EditorKey.outline) }
+    @objc func showRecentFiles(_: Any?) { terminal.send(EditorKey.recentFiles) }
+    @objc func switchSidebarList(_: Any?) { terminal.send(EditorKey.switchList) }
     @objc func toggleEditorSidebar(_: Any?) { terminal.send(EditorKey.sidebar) }
     @objc func toggleLineNumbers(_: Any?) { terminal.send(EditorKey.lineNumbers) }
     @objc func showPalette(_: Any?) { terminal.send(EditorKey.palette) }
@@ -121,6 +123,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalP
             // The panel blocks, so let the terminal finish reading first.
             DispatchQueue.main.async {
                 NSApp.sendAction(#selector(AppDelegate.openDocument), to: nil, from: nil)
+            }
+            return
+        }
+        if let path = HostState.requestedFile(title: title) {
+            DispatchQueue.main.async {
+                (NSApp.delegate as? AppDelegate)?.openFile(path)
             }
             return
         }

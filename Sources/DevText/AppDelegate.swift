@@ -1,16 +1,17 @@
 import AppKit
 import DevTextCore
-import UniformTypeIdentifiers
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var controllers: [EditorWindowController] = []
     private let fontMenu = NSMenu(title: "Font")
+    private let recentMenu = NSMenu(title: "Open Recent")
 
     func applicationWillFinishLaunching(_: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = false
         fontMenu.delegate = self
-        NSApp.mainMenu = MainMenu.make(fontMenu: fontMenu)
+        recentMenu.delegate = self
+        NSApp.mainMenu = MainMenu.make(fontMenu: fontMenu, recentMenu: recentMenu)
         FontSettings.shared.onChange = { [weak self] in
             self?.controllers.forEach { $0.applyFont() }
         }
@@ -40,10 +41,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func openDocument(_: Any?) {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.text]
-        panel.allowsOtherFileTypes = true
+        // Any file can be chosen, because macOS doesn't know every text format. The editor checks the contents.
         guard panel.runModal() == .OK else { return }
         panel.urls.forEach { open(.file($0.path)) }
+    }
+
+    @objc func openRecent(_ sender: NSMenuItem) {
+        if let path = sender.representedObject as? String { openFile(path) }
+    }
+
+    func openFile(_ path: String) {
+        open(.file(path))
     }
 
     @objc func editStyles(_: Any?) {
@@ -90,7 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return .terminateCancel
     }
 
-    // MARK: Font
+    // MARK: Menus that change
 
     @objc func makeTextBigger(_: Any?) { FontSettings.shared.size += 1 }
     @objc func makeTextSmaller(_: Any?) { FontSettings.shared.size -= 1 }
@@ -101,12 +109,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        if menu === recentMenu {
+            showRecentFiles()
+            return
+        }
         guard menu === fontMenu else { return }
         let current = FontSettings.shared.family
         menu.items = FontSettings.families.map { family in
             let item = NSMenuItem(title: family, action: #selector(chooseFont), keyEquivalent: "")
             item.state = family == current ? .on : .off
             return item
+        }
+    }
+
+    private func showRecentFiles() {
+        recentMenu.items = RecentFiles.load().map { file in
+            let item = NSMenuItem(title: file.title, action: #selector(openRecent), keyEquivalent: "")
+            item.representedObject = file.path
+            item.toolTip = file.path
+            return item
+        }
+        if recentMenu.items.isEmpty {
+            recentMenu.items = [NSMenuItem(title: "No Recent Files", action: nil, keyEquivalent: "")]
         }
     }
 }

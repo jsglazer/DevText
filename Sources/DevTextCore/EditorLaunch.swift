@@ -37,6 +37,8 @@ public enum EditorKey {
     public static let search = option("f")
     public static let lineNumbers = option("l")
     public static let outline = option("t")
+    public static let recentFiles = option("r")
+    public static let switchList: [UInt8] = Array("\u{1B}[9;5u".utf8) // ctrl+tab
     public static let sidebar = option("b")
     public static let palette = option("p")
     public static let quit = option("q")

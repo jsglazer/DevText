@@ -88,6 +88,10 @@ NavList:focus > .option-list--option-highlighted { color: $lavender; background:
 .status--file { color: $text-bright; }
 .status--unsaved { color: $peach; }
 
+/* ---------- Command bar, below the status bar ---------- */
+#command-bar { background: $page-dark; color: $text-body; }
+.command--time { color: $green; }
+
 /* ---------- Dialogs ---------- */
 ModalScreen { background: $page-dark 70%; }
 .dialog { background: $page; border: solid $rule; }

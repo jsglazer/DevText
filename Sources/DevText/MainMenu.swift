@@ -2,7 +2,7 @@ import AppKit
 
 @MainActor
 enum MainMenu {
-    static func make(fontMenu: NSMenu) -> NSMenu {
+    static func make(fontMenu: NSMenu, recentMenu: NSMenu) -> NSMenu {
         let main = NSMenu()
         add("DevText", to: main, [
             item("About DevText", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
@@ -18,6 +18,7 @@ enum MainMenu {
         add("File", to: main, [
             item("New", #selector(AppDelegate.newDocument), "n"),
             item("Open…", #selector(AppDelegate.openDocument), "o"),
+            submenu("Open Recent", recentMenu),
             .separator(),
             item("Close", #selector(NSWindow.performClose(_:)), "w"),
             item("Save", #selector(EditorWindowController.saveDocument), "s"),
@@ -43,15 +44,15 @@ enum MainMenu {
     }
 
     private static func viewItems(fontMenu: NSMenu) -> [NSMenuItem] {
-        let font = NSMenuItem(title: "Font", action: nil, keyEquivalent: "")
-        font.submenu = fontMenu
-        return [
+        [
             item("Toggle Sidebar", #selector(EditorWindowController.toggleEditorSidebar), "s", [.command, .control]),
             item("Go to Outline", #selector(EditorWindowController.showOutline), "t"),
+            item("Go to Recent Files", #selector(EditorWindowController.showRecentFiles), "r"),
+            item("Switch Outline and Recent Files", #selector(EditorWindowController.switchSidebarList), "\t", .control),
             item("Toggle Line Numbers", #selector(EditorWindowController.toggleLineNumbers), "l"),
             item("Command Palette", #selector(EditorWindowController.showPalette), "p", [.command, .shift]),
             .separator(),
-            font,
+            submenu("Font", fontMenu),
             item("Bigger", #selector(AppDelegate.makeTextBigger), "+"),
             item("Smaller", #selector(AppDelegate.makeTextSmaller), "-"),
             item("Standard Size", #selector(AppDelegate.resetTextSize), "0"),
@@ -64,10 +65,14 @@ enum MainMenu {
     private static func add(_ title: String, to main: NSMenu, _ items: [NSMenuItem]) -> NSMenu {
         let menu = NSMenu(title: title)
         menu.items = items
+        main.addItem(submenu(title, menu))
+        return menu
+    }
+
+    private static func submenu(_ title: String, _ menu: NSMenu) -> NSMenuItem {
         let holder = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         holder.submenu = menu
-        main.addItem(holder)
-        return menu
+        return holder
     }
 
     private static func item(

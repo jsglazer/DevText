@@ -27,7 +27,9 @@ If you build from source instead, run `git pull` and then `make app`, quit DevTe
 
 ## Modes
 
-DevText opens in navigate mode. Press `i` to type and `esc` to go back; no other key starts typing. Press `m` for a list of every command. The bottom left corner shows the mode.
+DevText opens in navigate mode. Press `i` to type and `esc` to go back; no other key starts typing. Press `m` for a list of every command. The status bar shows the mode on the left.
+
+Below it, the command bar shows the last command you ran and when, such as `12-21 12:19:31 Down: 5j`.
 
 | Navigate key | Does |
 |---|---|
@@ -57,15 +59,25 @@ In insert mode the Mac's usual control keys work: `ctrl+f` `ctrl+b` `ctrl+n` `ct
 | `⌥O` | `⌘O` | Open |
 | `⌥F` | `⌘F` | Search |
 | `⌥T` | `⌘T` | Go to the outline; move with `j` `k`, jump with `enter` |
-| `⌥Tab` | | Move through the sidebar: outline, search, results. `⇧⌥Tab` goes back, `esc` returns to the text |
+| `⌥R` | `⌘R` | Go to the recent files; move with `j` `k`, open with `enter` |
+| `⌃Tab` | `⌃Tab` | Switch the top of the sidebar between the outline and the recent files; DevText remembers the choice |
+| `⌥Tab` | | Move through the sidebar: outline or recent files, search, results. `⇧⌥Tab` goes back, `esc` returns to the text |
 | `⌥B` | `⌃⌘S` | Show or hide the sidebar |
 | `⌥L` | `⌘L` | Show or hide line numbers; DevText remembers the choice |
 | `⌥P` | `⇧⌘P` | Command palette |
 | `⌥Q` | `⌘Q` | Quit |
 
-In a terminal, the Option shortcuts need Option to act as Alt or Meta. `⌥F`, `⌥B` and `⌥Tab` also need a terminal with the kitty keyboard protocol, such as Ghostty, kitty or iTerm2; others send the same codes for word movement and Shift-Tab.
+In a terminal, the Option shortcuts need Option to act as Alt or Meta. `⌥F`, `⌥B`, `⌥Tab` and `⌃Tab` also need a terminal with the kitty keyboard protocol, such as Ghostty, kitty or iTerm2; others send the same codes for word movement and Shift-Tab.
 
-Search ignores case unless you type a capital letter.
+## Search
+
+Press `/` and type. `↓` and `↑` move through the results while you are still in the search box, and `enter` puts the cursor on the current one. After that, `n` and `N` go to the next and previous match. Search ignores case unless you type a capital letter.
+
+## Files
+
+DevText opens any text file saved as UTF-8, whatever its extension: `.txt`, `.md`, `.json`, `.vs`, source code and so on. Only Markdown and `.txt` files, and files without an extension, get Markdown colours.
+
+The last 20 files you opened or saved are in **File > Open Recent**, in the sidebar (`⌥R`) and in the command palette. In the app they open in a new window; in a terminal they replace the current file.
 
 ## Styles
 
