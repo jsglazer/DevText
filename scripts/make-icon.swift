@@ -18,10 +18,10 @@ func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> CGColor {
 }
 func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
 
-let green: UInt32 = 0x03FC58
-let greenDeep: UInt32 = 0x06B845
-let top: UInt32 = 0x0A4A22
-let bottom: UInt32 = 0x020D06
+let green: UInt32 = 0x87FFB2
+let greenDeep: UInt32 = 0x4FB57A
+let top: UInt32 = 0x1F4A33
+let bottom: UInt32 = 0x050E09
 
 /// `scale` is pixels per design unit: CoreGraphics shadows ignore the transform, so they scale by hand.
 func draw(_ ctx: CGContext, scale: CGFloat) {
@@ -83,7 +83,7 @@ func draw(_ ctx: CGContext, scale: CGFloat) {
     let w = CGRect(x: 268, y: 262, width: 488, height: 478)
     let window = CGPath(roundedRect: w, cornerWidth: 44, cornerHeight: 44, transform: nil)
     ctx.addPath(window)
-    ctx.setFillColor(color(0x03170A, 0.96))
+    ctx.setFillColor(color(0x0A1A11, 0.96))
     ctx.fillPath()
     ctx.saveGState()
     ctx.addPath(window)
@@ -107,7 +107,7 @@ func draw(_ ctx: CGContext, scale: CGFloat) {
     // the prompt
     ctx.saveGState()
     glow(46, color(green, 1))
-    line([pt(350, 432), pt(448, 512), pt(350, 592)], color(0xF1FFF5), 46)
+    line([pt(350, 432), pt(448, 512), pt(350, 592)], color(0xFAFFFC), 46)
     ctx.restoreGState()
 
     // the block cursor
