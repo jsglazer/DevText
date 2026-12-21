@@ -32,18 +32,24 @@ public enum EditorLaunch {
 
 /// Bytes the menus send to the editor. They match the key bindings in `editor/src/devtext`.
 public enum EditorKey {
-    public static let save: [UInt8] = [0x13] // ctrl+s
+    public static let save = option("s")
     public static let saveAs: [UInt8] = Array("\u{1B}[24~".utf8) // f12
-    public static let search: [UInt8] = [0x06] // ctrl+f
-    public static let outline: [UInt8] = [0x14] // ctrl+t
-    public static let sidebar: [UInt8] = [0x02] // ctrl+b
-    public static let palette: [UInt8] = [0x10] // ctrl+p
-    public static let quit: [UInt8] = [0x11] // ctrl+q
+    public static let search = option("f")
+    public static let lineNumbers = option("l")
+    public static let outline = option("t")
+    public static let sidebar = option("b")
+    public static let palette = option("p")
+    public static let quit = option("q")
     public static let undo: [UInt8] = [0x1A] // ctrl+z
     public static let redo: [UInt8] = [0x19] // ctrl+y
     public static let cut: [UInt8] = [0x18] // ctrl+x
     public static let copy: [UInt8] = [0x03] // ctrl+c
     public static let selectAll: [UInt8] = Array("\u{1B}[18~".utf8) // f7
+
+    /// Option and a letter. The short form, Esc and the letter, can be read as two keys or as a word movement.
+    private static func option(_ letter: Unicode.Scalar) -> [UInt8] {
+        Array("\u{1B}[\(letter.value);3u".utf8)
+    }
 }
 
 public enum FontSize {

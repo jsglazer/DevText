@@ -3,11 +3,15 @@
 The app reads the window title. When DEVTEXT_HOST is set the title carries the document's state:
 ``DEVTEXT;<unsaved 0|1>;<#rrggbb page colour>;<percent-encoded path>``. The Swift side parses this in
 Sources/DevTextCore/HostState.swift.
+
+The title ``DEVTEXT;open`` asks the app to show its Open panel. The state follows it straight away.
 """
 
 import os
 from pathlib import Path
 from urllib.parse import quote
+
+OPEN_REQUEST = "DEVTEXT;open"
 
 
 def is_hosted() -> bool:

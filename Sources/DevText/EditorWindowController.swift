@@ -111,11 +111,19 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalP
     @objc func findText(_: Any?) { terminal.send(EditorKey.search) }
     @objc func showOutline(_: Any?) { terminal.send(EditorKey.outline) }
     @objc func toggleEditorSidebar(_: Any?) { terminal.send(EditorKey.sidebar) }
+    @objc func toggleLineNumbers(_: Any?) { terminal.send(EditorKey.lineNumbers) }
     @objc func showPalette(_: Any?) { terminal.send(EditorKey.palette) }
 
     // MARK: Editor process
 
     func setTerminalTitle(source _: LocalProcessTerminalView, title: String) {
+        if title == HostState.openRequest {
+            // The panel blocks, so let the terminal finish reading first.
+            DispatchQueue.main.async {
+                NSApp.sendAction(#selector(AppDelegate.openDocument), to: nil, from: nil)
+            }
+            return
+        }
         guard isRunning, let reported = HostState(title: title) else { return }
         state = reported
         showState()

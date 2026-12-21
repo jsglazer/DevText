@@ -59,6 +59,8 @@ Screen { background: $page; color: $text-body; }
 
 #editor { background: $page; color: $text-body; padding: 1 2; }
 #editor .text-area--cursor-line { background: $line; }
+#editor .text-area--gutter { color: $text-dim; }
+#editor .text-area--cursor-gutter { color: $peach; background: $line; }
 #editor .text-area--selection { background: $purple; }
 #editor .text-area--cursor { color: $page; background: $text-bright; }
 #editor.-navigate .text-area--cursor { color: $page; background: $lavender; }

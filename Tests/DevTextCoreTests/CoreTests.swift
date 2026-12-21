@@ -17,7 +17,7 @@ import Testing
     #expect(state.background?.isDark == false)
 }
 
-@Test(arguments: ["", "zsh", "DEVTEXT;1;#282a35", "DEVTEXT;2;#282a35;/a", "OTHER;1;#282a35;/a", "DEVTEXT;1;#282a35;/a;b"])
+@Test(arguments: ["", "zsh", "DEVTEXT;1;#282a35", "DEVTEXT;2;#282a35;/a", "OTHER;1;#282a35;/a", HostState.openRequest, "DEVTEXT;1;#282a35;/a;b"])
 func ignoresOtherTitles(title: String) {
     #expect(HostState(title: title) == nil)
 }
@@ -38,6 +38,11 @@ func rejectsBadColours(hex: String) {
     #expect(result.contains("TERM=xterm-256color"))
     #expect(result.contains("DEVTEXT_HOST=1"))
     #expect(!result.contains { $0.hasPrefix("SECRET") })
+}
+
+@Test func menuKeysMatchTheEditor() {
+    #expect(EditorKey.save == Array("\u{1B}[115;3u".utf8))
+    #expect(EditorKey.quit == Array("\u{1B}[113;3u".utf8))
 }
 
 @Test func fontSizeStaysReadable() {

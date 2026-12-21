@@ -6,7 +6,7 @@ DevText is a [Textual](https://textual.textualize.io) editor inside a small nati
 
 ## Modes
 
-DevText opens in navigate mode. Press `i` to type and `esc` to go back. The bottom left corner shows the mode.
+DevText opens in navigate mode. Press `i` to type and `esc` to go back; no other key starts typing. Press `m` for a list of every command. The bottom left corner shows the mode.
 
 | Navigate key | Does |
 |---|---|
@@ -17,21 +17,32 @@ DevText opens in navigate mode. Press `i` to type and `esc` to go back. The bott
 | `gg` `G` | Top and bottom of the document; `12G` goes to line 12 |
 | `ctrl+d` `ctrl+u` | Half a page down and up |
 | `/` then `n` `N` | Search, next match, previous match |
-| `i` `a` `o` | Insert here, after the cursor, or on a new line below |
+| `i` | Insert text at the cursor |
+| `s` | Save |
+| `o` | Open a file, in a new window in the app or in place of the current one in a terminal |
+| `m` | List all commands |
 | `u` `ctrl+r` | Undo and redo |
 
 A number before a movement repeats it: `5j`, `3w`.
 
+In insert mode the Mac's usual control keys work: `ctrl+f` `ctrl+b` `ctrl+n` `ctrl+p` move right, left, down and up, `ctrl+a` `ctrl+e` go to the start and end of the line, `ctrl+d` `ctrl+h` delete a character, and `ctrl+k` deletes to the end of the line.
+
 ## Shortcuts in either mode
 
-| In the app | In a terminal | Does |
+| Key | Mac menu | Does |
 |---|---|---|
-| `⌘S` | `ctrl+s` | Save |
-| `⇧⌘S` | `f12` | Save as |
-| `⌘F` | `ctrl+f` | Search |
-| `⌘T` | `ctrl+t` | Go to the outline; move with `j` `k`, jump with `enter` |
-| `⌃⌘S` | `ctrl+b` | Show or hide the sidebar |
-| `⇧⌘P` | `ctrl+p` | Command palette |
+| `⌥S` | `⌘S` | Save |
+| `F12` | `⇧⌘S` | Save as |
+| `⌥O` | `⌘O` | Open |
+| `⌥F` | `⌘F` | Search |
+| `⌥T` | `⌘T` | Go to the outline; move with `j` `k`, jump with `enter` |
+| `⌥Tab` | | Move through the sidebar: outline, search, results. `⇧⌥Tab` goes back, `esc` returns to the text |
+| `⌥B` | `⌃⌘S` | Show or hide the sidebar |
+| `⌥L` | `⌘L` | Show or hide line numbers; DevText remembers the choice |
+| `⌥P` | `⇧⌘P` | Command palette |
+| `⌥Q` | `⌘Q` | Quit |
+
+In a terminal, the Option shortcuts need Option to act as Alt or Meta. `⌥F`, `⌥B` and `⌥Tab` also need a terminal with the kitty keyboard protocol, such as Ghostty, kitty or iTerm2; others send the same codes for word movement and Shift-Tab.
 
 Search ignores case unless you type a capital letter.
 

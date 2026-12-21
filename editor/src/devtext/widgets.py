@@ -64,6 +64,15 @@ class Sidebar(Vertical):
     def search_input(self) -> Input:
         return self.query_one("#search-input", Input)
 
+    def focus_section(self, step: int) -> None:
+        """Move to the next (1) or previous (-1) of the outline, the search box and the results."""
+        sections = [self.outline, self.search_input]
+        if self.results.option_count:
+            sections.append(self.results)
+        focused = [index for index, section in enumerate(sections) if section.has_focus]
+        start = focused[0] if focused else (-1 if step > 0 else 0)
+        sections[(start + step) % len(sections)].focus()
+
     def show_outline(self, headings: list[Heading]) -> None:
         old, self.headings = self.headings, headings
         # Line numbers change with every new line; only redraw when the list looks different.
@@ -122,19 +131,19 @@ class StatusBar(Horizontal):
     HINTS = {
         "insert": [
             ("esc", "Navigate"),
-            ("^s", "Save"),
-            ("^f", "Search"),
-            ("^b", "Sidebar"),
-            ("^p", "Palette"),
+            ("⌥s", "Save"),
+            ("⌥f", "Search"),
+            ("⌥b", "Sidebar"),
+            ("⌥p", "Palette"),
         ],
         "navigate": [
             ("i", "Insert"),
             ("hjkl", "Move"),
             ("/", "Search"),
-            ("^t", "Outline"),
-            ("^b", "Sidebar"),
-            ("^s", "Save"),
-            ("^p", "Palette"),
+            ("s", "Save"),
+            ("o", "Open"),
+            ("⌥tab", "Sidebar"),
+            ("m", "Commands"),
         ],
     }
 

@@ -5,7 +5,7 @@ from textual import events
 
 from devtext import host
 from devtext.app import DevTextApp
-from devtext.dialogs import ChoiceDialog, PathDialog
+from devtext.dialogs import ChoiceDialog, CommandsDialog, OpenDialog, PathDialog
 
 SAMPLE = """# Title
 
@@ -50,11 +50,137 @@ async def test_insert_then_escape(make):
         assert not app.unsaved
 
 
-async def test_append_and_open_line(make):
+async def test_only_i_enters_insert_mode(make):
     app = make("abc\ndef")
     async with app.run_test() as pilot:
-        await pilot.press("$", "a", "!", "escape", "o", "n", "e", "w", "escape")
-        assert app.editor.text == "abc!\nnew\ndef"
+        for key in [
+            *"abcdefghjklnpqrtuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
+            "enter",
+            "space",
+            "tab",
+            "backspace",
+        ]:
+            await pilot.press(key)
+            assert app.editor.mode == "navigate", key
+        assert app.editor.text == "abc\ndef"
+        await pilot.press("i")
+        assert app.editor.mode == "insert"
+
+
+async def test_control_keys_move_and_delete_in_insert_mode(make):
+    app = make("one two\nthree")
+    async with app.run_test() as pilot:
+        await pilot.press("i")
+        for key, expected in [
+            ("ctrl+f", (0, 1)), ("ctrl+n", (1, 1)), ("ctrl+b", (1, 0)), ("ctrl+p", (0, 0)),
+            ("ctrl+e", (0, 7)), ("ctrl+a", (0, 0)),
+        ]:  # fmt: skip
+            await pilot.press(key)
+            assert app.editor.cursor_location == expected, key
+        await pilot.press("ctrl+d", "ctrl+f", "ctrl+h")
+        assert app.editor.text == "e two\nthree"
+        await pilot.press("ctrl+f", "ctrl+k")
+        assert app.editor.text == "e\nthree"
+        assert app.editor.mode == "insert"
+        assert app.editor.has_focus
+
+
+async def test_s_saves(make):
+    app = make("abc")
+    async with app.run_test() as pilot:
+        await pilot.press("i", "X", "escape", "s")
+        await pilot.pause()
+        assert app.path.read_text() == "Xabc"
+        assert app.editor.mode == "navigate"
+
+
+async def test_o_opens_another_file(make, tmp_path, monkeypatch):
+    monkeypatch.delenv("DEVTEXT_HOST", raising=False)
+    app = make("abc")
+    (tmp_path / "other.md").write_text("# Other")
+    async with app.run_test() as pilot:
+        await pilot.press("i", "X", "escape", "o")
+        await pilot.pause()
+        assert isinstance(app.screen, ChoiceDialog)
+        await pilot.press("enter")
+        await pilot.pause()
+        assert app.path.read_text() == "Xabc"
+        assert isinstance(app.screen, OpenDialog)
+        await pilot.press(*"none", "enter")
+        assert isinstance(app.screen, OpenDialog)
+        app.screen.query_one("#path").value = str(tmp_path / "other.md")
+        await pilot.press("enter")
+        await pilot.pause()
+        assert app.editor.text == "# Other"
+        assert app.path == tmp_path / "other.md"
+        assert not app.unsaved
+
+
+async def test_o_asks_the_mac_app_to_open(make, monkeypatch):
+    monkeypatch.setenv("DEVTEXT_HOST", "1")
+    app = make()
+    async with app.run_test() as pilot:
+        written = []
+        monkeypatch.setattr(app._driver, "write", written.append)
+        await pilot.press("o")
+        await pilot.pause()
+        assert host.title_sequence("DEVTEXT;open") in written
+        assert len(app.screen_stack) == 1
+
+
+async def test_m_lists_the_commands(make):
+    app = make()
+    async with app.run_test(size=(100, 24)) as pilot:
+        await pilot.press("m")
+        await pilot.pause()
+        assert isinstance(app.screen, CommandsDialog)
+        await pilot.press("G")
+        await pilot.pause()
+        assert app.screen.query_one("#commands").scroll_y > 0
+        await pilot.press("m")
+        await pilot.pause()
+        assert len(app.screen_stack) == 1
+        assert app.editor.has_focus
+
+
+async def test_line_numbers_are_remembered(make):
+    app = make()
+    async with app.run_test() as pilot:
+        assert not app.editor.show_line_numbers
+        await pilot.press("alt+l")
+        await pilot.pause()
+        assert app.editor.render_line(0).text.strip().startswith("1  # Title")
+    app = make()
+    async with app.run_test() as pilot:
+        assert app.editor.show_line_numbers
+        await pilot.press("i", "alt+l")
+        assert not app.editor.show_line_numbers
+        assert app.editor.text == SAMPLE
+
+
+async def test_damaged_settings_give_the_defaults(make, tmp_path):
+    for content in ("{", "[]", '{"line_numbers": 3}'):
+        (tmp_path / "settings.json").write_text(content)
+        assert not make().settings.line_numbers
+
+
+async def test_option_tab_moves_through_the_sidebar(make):
+    app = make()
+    async with app.run_test() as pilot:
+        await pilot.press("alt+b", "i", "alt+tab")
+        assert app.sidebar.display
+        assert app.editor.mode == "navigate"
+        assert app.sidebar.outline.has_focus
+        await pilot.press("alt+tab")
+        assert app.sidebar.search_input.has_focus
+        await pilot.press("alt+tab")
+        assert app.sidebar.outline.has_focus
+        await pilot.press("alt+tab", "c", "a", "t", "alt+tab")
+        assert app.sidebar.results.has_focus
+        await pilot.press("alt+shift+tab")
+        assert app.sidebar.search_input.has_focus
+        await pilot.press("escape")
+        assert app.editor.has_focus
 
 
 async def test_paste_in_insert_mode_keeps_line_breaks(make):
@@ -112,17 +238,17 @@ async def test_outline_follows_and_jumps(make):
         assert [h.title for h in app.sidebar.headings] == ["Title", "Second"]
         await pilot.press("G")
         assert app.sidebar.outline.highlighted == 1
-        await pilot.press("ctrl+t", "k", "enter")
+        await pilot.press("alt+t", "k", "enter")
         assert app.editor.has_focus
         assert app.editor.cursor_location == (0, 0)
-        await pilot.press("o", "#", "space", "N", "e", "w", "escape")
+        await pilot.press("j", "i", "#", "space", "N", "e", "w", "enter", "escape")
         assert [h.title for h in app.sidebar.headings] == ["Title", "New", "Second"]
 
 
 async def test_outline_jumps_correctly_after_lines_move(make):
     app = make()
     async with app.run_test() as pilot:
-        await pilot.press("o", "a", "enter", "b", "escape", "ctrl+t", "G", "enter")
+        await pilot.press("j", "i", "a", "enter", "b", "enter", "escape", "alt+t", "G", "enter")
         assert app.editor.document.lines[app.editor.cursor_location[0]] == "## Second"
 
 
@@ -140,7 +266,7 @@ async def test_search(make):
         assert app.editor.cursor_location == (2, 26)
         await pilot.press("N")
         assert app.editor.cursor_location == (6, 8)
-        await pilot.press("ctrl+f", "z", "z")
+        await pilot.press("alt+f", "z", "z")
         assert app.matches == []
         await pilot.press("escape")
         assert app.editor.has_focus
@@ -151,7 +277,7 @@ async def test_save(make):
     async with app.run_test() as pilot:
         await pilot.press("i", "X")
         assert app.unsaved
-        await pilot.press("ctrl+s")
+        await pilot.press("alt+s")
         assert app.path.read_text() == "Xabc"
         assert not app.unsaved
         assert app.editor.mode == "insert"
@@ -162,11 +288,11 @@ async def test_save_warns_when_file_changed_on_disk(make):
     async with app.run_test() as pilot:
         await pilot.press("i", "X")
         app.path.write_text("from elsewhere")
-        await pilot.press("ctrl+s")
+        await pilot.press("alt+s")
         assert isinstance(app.screen, ChoiceDialog)
         await pilot.press("escape")
         assert app.path.read_text() == "from elsewhere"
-        await pilot.press("ctrl+s", "right", "enter")
+        await pilot.press("alt+s", "right", "enter")
         assert app.path.read_text() == "Xabc"
 
 
@@ -174,7 +300,7 @@ async def test_untitled_save_as(tmp_path):
     app = DevTextApp(user_styles=tmp_path / "user.tcss")
     (tmp_path / "taken.md").write_text("old")
     async with app.run_test() as pilot:
-        await pilot.press("i", "h", "i", "ctrl+s")
+        await pilot.press("i", "h", "i", "alt+s")
         assert isinstance(app.screen, PathDialog)
         field = app.screen.query_one("#path")
         field.value = str(tmp_path / "taken.md")
@@ -190,7 +316,7 @@ async def test_untitled_save_as(tmp_path):
 async def test_quit_clean(make):
     app = make()
     async with app.run_test() as pilot:
-        await pilot.press("ctrl+q")
+        await pilot.press("alt+q")
         await pilot.pause()
         assert not app.is_running or app._exit
 
@@ -202,7 +328,7 @@ async def test_quit_clean(make):
 async def test_quit_unsaved(make, keys, saved, exits):
     app = make("abc")
     async with app.run_test() as pilot:
-        await pilot.press("i", "X", "ctrl+q")
+        await pilot.press("i", "X", "alt+q")
         assert isinstance(app.screen, ChoiceDialog)
         await pilot.press(*keys)
         await pilot.pause()
@@ -247,9 +373,9 @@ async def test_edit_styles_creates_a_copy(make):
 async def test_sidebar_toggle(make):
     app = make()
     async with app.run_test() as pilot:
-        await pilot.press("ctrl+b")
+        await pilot.press("alt+b")
         assert not app.sidebar.display
-        await pilot.press("ctrl+f")
+        await pilot.press("alt+f")
         assert app.sidebar.display
 
 
@@ -272,7 +398,7 @@ async def test_cursor_line_does_not_hide_markup_backgrounds(make):
 async def test_dialog_buttons_show_their_labels(make):
     app = make("abc")
     async with app.run_test() as pilot:
-        await pilot.press("i", "X", "ctrl+q")
+        await pilot.press("i", "X", "alt+q")
         await pilot.pause()
         for button in app.screen.query("Button"):
             assert button.content_size.height == 1

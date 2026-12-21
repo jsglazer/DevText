@@ -22,6 +22,9 @@ public struct PageColor: Equatable, Sendable {
 /// What the editor reports through its terminal title. The format is defined in `editor/src/devtext/host.py`:
 /// `DEVTEXT;<unsaved 0|1>;<#rrggbb page colour>;<percent-encoded path>`.
 public struct HostState: Equatable, Sendable {
+    /// The title that asks the app to show its Open panel.
+    public static let openRequest = "DEVTEXT;open"
+
     public var isUnsaved: Bool
     public var background: PageColor?
     /// Nil for a document that has never been saved.

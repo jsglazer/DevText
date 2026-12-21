@@ -24,7 +24,15 @@ NAVIGATE = "navigate"
 INSERT = "insert"
 
 # Keys that do in navigate mode what another key does.
-_ALIASES = {"backspace": "h", "space": "l", "enter": "j"}
+_ALIASES = {
+    "backspace": "h",
+    "space": "l",
+    "enter": "j",
+    "ctrl+b": "h",
+    "ctrl+f": "l",
+    "ctrl+n": "j",
+    "ctrl+p": "k",
+}
 
 
 class _Line(Text):
@@ -45,8 +53,14 @@ class Editor(TextArea):
     COMPONENT_CLASSES = {f"editor--{name}" for name in (*markdown.STYLES, "match", "match-current")}
 
     BINDINGS = [
-        Binding("alt+left,alt+b", "cursor_word_left", show=False),
-        Binding("alt+right,alt+f", "cursor_word_right", show=False),
+        # The Mac's usual control keys. TextArea already has ^a, ^e, ^d, ^k, ^u and ^w.
+        Binding("ctrl+f", "cursor_right", show=False),
+        Binding("ctrl+b", "cursor_left", show=False),
+        Binding("ctrl+n", "cursor_down", show=False),
+        Binding("ctrl+p", "cursor_up", show=False),
+        Binding("ctrl+h", "delete_left", show=False),
+        Binding("alt+left", "cursor_word_left", show=False),
+        Binding("alt+right", "cursor_word_right", show=False),
         Binding("alt+backspace", "delete_word_left", show=False),
     ]
 
@@ -57,6 +71,15 @@ class Editor(TextArea):
 
     class SearchRequested(Message):
         """The / key was pressed."""
+
+    class SaveRequested(Message):
+        """The s key was pressed."""
+
+    class OpenRequested(Message):
+        """The o key was pressed."""
+
+    class CommandsRequested(Message):
+        """The m key was pressed."""
 
     class StepRequested(Message):
         """n (1) or N (-1) was pressed."""
@@ -218,14 +241,12 @@ class Editor(TextArea):
             self.post_message(self.StepRequested(1 if key == "n" else -1))
         elif key == "i":
             self.enter_insert()
-        elif key == "a":
-            row, column = self.cursor_location
-            self.enter_insert()
-            self.move_cursor((row, min(column + 1, len(lines[row]))))
+        elif key == "s":
+            self.post_message(self.SaveRequested())
         elif key == "o":
-            row = self.cursor_location[0]
-            self.enter_insert()
-            self.move_cursor(self.insert("\n", (row, len(lines[row]))).end_location)
+            self.post_message(self.OpenRequested())
+        elif key == "m":
+            self.post_message(self.CommandsRequested())
         elif key == "u":
             self._replay(self.undo, count)
         elif key == "ctrl+r":

@@ -4,10 +4,12 @@ from pathlib import Path
 
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Horizontal, Vertical
+from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.content import Content
 from textual.screen import ModalScreen
 from textual.widgets import Button, Input, Static
+
+from .commands import COMMANDS
 
 _LAYOUT = """
     {name} {{ align: center middle; }}
@@ -51,17 +53,22 @@ class PathDialog(ModalScreen[Path | None]):
 
     DEFAULT_CSS = _LAYOUT.format(name="PathDialog")
     BINDINGS = [Binding("escape", "dismiss(None)", show=False)]
+    HEADING = "Save as"
+    HINT = "Enter to save, Esc to cancel"
 
-    def __init__(self, suggested: Path, current: Path | None) -> None:
+    def __init__(self, suggested: Path, current: Path | None = None) -> None:
         super().__init__()
         self._suggested, self._current = suggested, current
         self._confirmed: Path | None = None
 
     def compose(self) -> ComposeResult:
         with Vertical(classes="dialog"):
-            yield Static("Save as", classes="dialog-title")
-            yield Input(str(self._suggested), id="path", select_on_focus=False)
-            yield Static("Enter to save, Esc to cancel", id="path-message", classes="dialog-detail")
+            yield Static(self.HEADING, classes="dialog-title")
+            yield Input(self._initial_value(), id="path", select_on_focus=False)
+            yield Static(self.HINT, id="path-message", classes="dialog-detail")
+
+    def _initial_value(self) -> str:
+        return str(self._suggested)
 
     def on_input_changed(self) -> None:
         self._confirmed = None
@@ -72,16 +79,77 @@ class PathDialog(ModalScreen[Path | None]):
         path = Path(event.value.strip()).expanduser()
         if not path.is_absolute():
             path = self._suggested.parent / path
+        if problem := self._problem(path):
+            return self._say(problem)
+        self.dismiss(path)
+
+    def _problem(self, path: Path) -> str | None:
+        """Why the path can't be used, or None if it can."""
         if path.is_dir():
-            return self._say("That is a folder. Add a file name")
+            return "That is a folder. Add a file name"
         if not path.parent.is_dir():
-            return self._say(f"There is no folder {path.parent}")
+            return f"There is no folder {path.parent}"
         if path.exists() and path != self._current and path != self._confirmed:
             self._confirmed = path
-            return self._say(f"{path.name} already exists. Press Enter again to replace it")
-        self.dismiss(path)
+            return f"{path.name} already exists. Press Enter again to replace it"
+        return None
 
     def _say(self, message: str) -> None:
         label = self.query_one("#path-message", Static)
         label.update(Content(message))
         label.set_classes("dialog-error")
+
+
+class OpenDialog(PathDialog):
+    """Ask which file to open. The suggested path is the folder to start in."""
+
+    HEADING = "Open"
+    HINT = "Enter to open, Esc to cancel"
+
+    def _initial_value(self) -> str:
+        return f"{self._suggested}/".replace("//", "/")
+
+    def _problem(self, path: Path) -> str | None:
+        if path.is_dir():
+            return "That is a folder. Add a file name"
+        if not path.exists():
+            return f"There is no file {path}"
+        return None
+
+
+class CommandsDialog(ModalScreen[None]):
+    """List every key command."""
+
+    DEFAULT_CSS = (
+        _LAYOUT.format(name="CommandsDialog")
+        + """
+    CommandsDialog #commands { height: auto; max-height: 100%; }
+    CommandsDialog .dialog { max-height: 90%; }
+    CommandsDialog .dialog-title { margin-top: 1; }
+    CommandsDialog #commands-title { margin-top: 0; }
+    """
+    )
+    BINDINGS = [
+        Binding("escape,m,q,enter", "dismiss(None)", show=False),
+        Binding("j", "scroll('scroll_down')", show=False),
+        Binding("k", "scroll('scroll_up')", show=False),
+        Binding("ctrl+d", "scroll('scroll_page_down')", show=False),
+        Binding("ctrl+u", "scroll('scroll_page_up')", show=False),
+        Binding("g", "scroll('scroll_home')", show=False),
+        Binding("G", "scroll('scroll_end')", show=False),
+    ]
+
+    def compose(self) -> ComposeResult:
+        with VerticalScroll(classes="dialog", id="commands"):
+            yield Static(
+                "Commands: j and k to scroll, Esc to close", id="commands-title", classes="dialog-detail"
+            )
+            for heading, commands in COMMANDS.items():
+                yield Static(heading, classes="dialog-title")
+                yield Static(
+                    Content("\n").join(Content(f"{keys:<10}{label}") for keys, label in commands),
+                    classes="dialog-detail",
+                )
+
+    def action_scroll(self, method: str) -> None:
+        getattr(self.query_one("#commands"), method)(animate=False)

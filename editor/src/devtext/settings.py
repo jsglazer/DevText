@@ -1,0 +1,29 @@
+"""Options that are remembered between sessions."""
+
+import json
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from . import files
+
+
+@dataclass
+class Settings:
+    line_numbers: bool = False
+
+
+def load(path: Path) -> Settings:
+    """Read the options. A missing or damaged file gives the defaults."""
+    try:
+        values = json.loads(path.read_text(encoding="utf-8"))
+        return Settings(line_numbers=values.get("line_numbers") is True)
+    except (OSError, ValueError, AttributeError):
+        return Settings()
+
+
+def save(path: Path, settings: Settings) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        raise files.FileError(f"Can't create {path.parent}: {error.strerror}") from error
+    files.save(path, json.dumps(asdict(settings), indent=2) + "\n")

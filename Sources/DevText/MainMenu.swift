@@ -34,11 +34,21 @@ enum MainMenu {
             .separator(),
             item("Find…", #selector(EditorWindowController.findText), "f"),
         ])
+        add("View", to: main, viewItems(fontMenu: fontMenu))
+        NSApp.windowsMenu = add("Window", to: main, [
+            item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
+            item("Zoom", #selector(NSWindow.performZoom(_:))),
+        ])
+        return main
+    }
+
+    private static func viewItems(fontMenu: NSMenu) -> [NSMenuItem] {
         let font = NSMenuItem(title: "Font", action: nil, keyEquivalent: "")
         font.submenu = fontMenu
-        add("View", to: main, [
+        return [
             item("Toggle Sidebar", #selector(EditorWindowController.toggleEditorSidebar), "s", [.command, .control]),
             item("Go to Outline", #selector(EditorWindowController.showOutline), "t"),
+            item("Toggle Line Numbers", #selector(EditorWindowController.toggleLineNumbers), "l"),
             item("Command Palette", #selector(EditorWindowController.showPalette), "p", [.command, .shift]),
             .separator(),
             font,
@@ -47,12 +57,7 @@ enum MainMenu {
             item("Standard Size", #selector(AppDelegate.resetTextSize), "0"),
             .separator(),
             item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
-        ])
-        NSApp.windowsMenu = add("Window", to: main, [
-            item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
-            item("Zoom", #selector(NSWindow.performZoom(_:))),
-        ])
-        return main
+        ]
     }
 
     @discardableResult

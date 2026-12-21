@@ -11,8 +11,8 @@ from textual.binding import Binding
 from textual.screen import Screen
 from textual.widgets import Input, OptionList, TextArea
 
-from . import files, host, search
-from .dialogs import ChoiceDialog, PathDialog
+from . import files, host, search, settings
+from .dialogs import ChoiceDialog, CommandsDialog, OpenDialog, PathDialog
 from .document import has_mixed_newlines
 from .editor import Editor
 from .markdown import outline
@@ -26,22 +26,30 @@ _WORD = re.compile(r"\w+(?:['’\-]\w+)*")
 
 class DevTextApp(App[None]):
     TITLE = "DevText"
+    COMMAND_PALETTE_BINDING = "alt+p"
+    # Commands use Option, which leaves the control keys for moving around while typing.
     BINDINGS = [
-        Binding("ctrl+s", "save", "Save", priority=True),
+        Binding("alt+s", "save", "Save", priority=True),
         Binding("f12", "save_as", "Save as", priority=True),
-        Binding("ctrl+f", "search", "Search", priority=True),
-        Binding("ctrl+t", "outline", "Outline", priority=True),
-        Binding("ctrl+b", "toggle_sidebar", "Sidebar", priority=True),
-        Binding("ctrl+q", "request_quit", "Quit", priority=True),
+        Binding("alt+o", "open", "Open", priority=True),
+        Binding("alt+f", "search", "Search", priority=True),
+        Binding("alt+t", "outline", "Outline", priority=True),
+        Binding("alt+tab", "sidebar_section(1)", "Next sidebar section", priority=True),
+        Binding("alt+shift+tab", "sidebar_section(-1)", "Previous sidebar section", priority=True),
+        Binding("alt+b", "toggle_sidebar", "Sidebar", priority=True),
+        Binding("alt+l", "toggle_line_numbers", "Line numbers", priority=True),
+        # Textual's own ctrl+q quits without asking about unsaved changes, so it stays replaced.
+        Binding("alt+q,ctrl+q", "request_quit", "Quit", priority=True),
         Binding("escape", "focus_editor", show=False),
     ]
 
     def __init__(self, path: Path | None = None, *, user_styles: Path = USER_STYLES) -> None:
         self.user_styles = user_styles
+        self.settings_path = user_styles.with_name("settings.json")
+        self.settings = settings.load(self.settings_path)
         super().__init__(css_path=DEFAULT_STYLES)
         self.path = path.expanduser().absolute() if path else None
         text, self._stamp = files.load(self.path) if self.path else ("", None)
-        self._mixed_newlines = has_mixed_newlines(text)
         self._initial_text = text
         self._saved_text = ""
         self.unsaved = False
@@ -54,7 +62,9 @@ class DevTextApp(App[None]):
     def compose(self) -> ComposeResult:
         yield Sidebar()
         yield StatusBar()
-        yield Editor(self._initial_text, use_markdown=files.is_markdown(self.path), id="editor")
+        editor = Editor(self._initial_text, use_markdown=files.is_markdown(self.path), id="editor")
+        editor.show_line_numbers = self.settings.line_numbers
+        yield editor
 
     @property
     def editor(self) -> Editor:
@@ -81,7 +91,10 @@ class DevTextApp(App[None]):
         self.editor.focus()
         self._refresh_document()
         self._refresh_mode()
-        if self._mixed_newlines:
+        self._warn_about_newlines(self._initial_text)
+
+    def _warn_about_newlines(self, text: str) -> None:
+        if has_mixed_newlines(text):
             self.notify(
                 "This file mixes line endings. Saving will make them all the same.", severity="warning"
             )
@@ -198,10 +211,35 @@ class DevTextApp(App[None]):
         self._saved_text = self.editor.text
         self.unsaved = False
         self._write_title()
+        self._warn_about_newlines(text)
         self.action_focus_editor()
+
+    # ----- Opening -----
+
+    @on(Editor.OpenRequested)
+    def action_open(self) -> None:
+        """Open another file: in a new window in DevText.app, or in place of this one in a terminal."""
+        if len(self.screen_stack) > 1:
+            return
+        if host.is_hosted():
+            if self._driver is not None:
+                self._driver.write(host.title_sequence(host.OPEN_REQUEST))
+                self._write_title()
+            return
+
+        def chosen(path: Path | None) -> None:
+            if path is not None:
+                try:
+                    self._open(path)
+                except files.FileError as error:
+                    self.notify(str(error), severity="error", markup=False)
+
+        folder = self.path.parent if self.path else Path.cwd()
+        self._after_unsaved(lambda: self.push_screen(OpenDialog(folder), chosen))
 
     # ----- Saving and quitting -----
 
+    @on(Editor.SaveRequested)
     def action_save(self) -> None:
         self._save()
 
@@ -305,6 +343,12 @@ class DevTextApp(App[None]):
         if self.sidebar.has_class("-hidden") and len(self.screen_stack) == 1:
             self.editor.focus()
 
+    def action_sidebar_section(self, step: int) -> None:
+        if len(self.screen_stack) == 1:
+            self.editor.enter_navigate()
+            self.sidebar.remove_class("-hidden")
+            self.sidebar.focus_section(step)
+
     def action_focus_editor(self) -> None:
         if len(self.screen_stack) == 1:
             self.editor.focus()
@@ -375,16 +419,35 @@ class DevTextApp(App[None]):
         self.editor.set_matches(self.matches, current)
         self.sidebar.show_count(self.sidebar.search_input.value, len(self.matches), self.match_index)
 
-    # ----- Command palette -----
+    # ----- Options and commands -----
+
+    def action_toggle_line_numbers(self) -> None:
+        """Show or hide line numbers here and in windows opened from now on."""
+        self.settings.line_numbers = not self.settings.line_numbers
+        self.editor.show_line_numbers = self.settings.line_numbers
+        try:
+            settings.save(self.settings_path, self.settings)
+        except files.FileError as error:
+            self.notify(str(error), severity="error", markup=False)
+
+    @on(Editor.CommandsRequested)
+    def action_show_commands(self) -> None:
+        if len(self.screen_stack) == 1:
+            self.push_screen(CommandsDialog())
 
     def get_system_commands(self, screen: Screen) -> Iterable[SystemCommand]:
         yield SystemCommand("Save", "Save the document", self.action_save)
         yield SystemCommand("Save as", "Save under another name", self.action_save_as)
+        yield SystemCommand("Open", "Open another file", self.action_open)
         yield SystemCommand("Search", "Find text in the document", self.action_search)
         yield SystemCommand("Outline", "Jump to a heading", self.action_outline)
         yield SystemCommand(
             "Toggle sidebar", "Show or hide the outline and search", self.action_toggle_sidebar
         )
+        yield SystemCommand(
+            "Toggle line numbers", "Show or hide line numbers", self.action_toggle_line_numbers
+        )
+        yield SystemCommand("Show commands", "List every key command", self.action_show_commands)
         yield SystemCommand("Edit styles", "Open your own copy of the stylesheet", self.action_edit_styles)
         yield SystemCommand("Quit", "Close DevText", self.action_request_quit)
 
