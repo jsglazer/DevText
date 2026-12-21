@@ -4,6 +4,27 @@ A writing app for Markdown with two modes, insert and navigate. It recognises Ma
 
 DevText is a [Textual](https://textual.textualize.io) editor inside a small native Mac window. The app carries its own Python, so it needs no terminal and nothing else installed. The same editor also runs in any terminal.
 
+## Installing
+
+DevText needs macOS 14 or later on a Mac with Apple silicon.
+
+1. Download `DevText-<version>.dmg` from the [latest release](https://github.com/jsglazer/DevText/releases/latest).
+2. Open it and drag DevText to Applications.
+
+The app is notarized by Apple, so it opens without a warning.
+
+## Updating
+
+DevText doesn't check for updates itself. To see your version, choose **DevText > About DevText** and compare it with the [latest release](https://github.com/jsglazer/DevText/releases/latest). To update:
+
+1. Save your work and quit DevText (`⌘Q`).
+2. Download the new `.dmg` from the latest release and open it.
+3. Drag DevText to Applications and choose **Replace**.
+
+Your styles and options are in `~/.config/devtext`, outside the app, so they are kept. If you use your own stylesheet, it still loads on top of the new defaults. A `devtext` command linked as described under [Command line](#command-line) updates with the app.
+
+If you build from source instead, run `git pull` and then `make app`, quit DevText, and replace the copy in Applications with `build/DevText.app`.
+
 ## Modes
 
 DevText opens in navigate mode. Press `i` to type and `esc` to go back; no other key starts typing. Press `m` for a list of every command. The bottom left corner shows the mode.
