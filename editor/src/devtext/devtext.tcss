@@ -1,0 +1,109 @@
+/* DevText styles.
+ *
+ * This is Textual CSS (https://textual.textualize.io/guide/CSS/). It can set color, background and
+ * text-style (bold, italic, underline, strike, reverse, dim). A terminal has one font, so font family and size
+ * are set in the app's View menu instead.
+ *
+ * To customise, choose "Edit Styles" in DevText. That opens your own copy at ~/.config/devtext/devtext.tcss,
+ * which is loaded after this file. Changes apply as soon as you save.
+ */
+
+/* ---------- Palette ---------- */
+$page: #282a35;
+$page-dark: #181a24;
+$line: #30323e;
+$rule: #3d3f49;
+$text-body: #b1b1b2;
+$text-bright: #f8f8f3;
+$text-muted: #a9a9ae;
+$text-dim: #6b6c73;
+$blue: #99a1bf;
+$lavender: #ceb8f6;
+$lavender-page: #3a3f55;
+$peach: #f8d2a4;
+$green: #63b16b;
+$purple: #574b76;
+
+/* ---------- Markdown in the editor ---------- */
+.editor--h1 { color: $peach; text-style: bold underline; }
+.editor--h2 { color: $peach; text-style: underline; }
+.editor--h3 { color: $peach; text-style: bold; }
+.editor--h4 { color: $peach; }
+.editor--h5 { color: $peach; text-style: italic; }
+.editor--h6 { color: $blue; text-style: bold; }
+
+.editor--bold { color: $text-bright; text-style: bold; }
+.editor--italic { color: $blue; text-style: italic; }
+.editor--strike { color: $text-dim; text-style: strike; }
+.editor--highlight { color: $page; background: $peach; }
+.editor--code { color: $lavender; background: $lavender-page; }
+.editor--code-block { color: $lavender; }
+.editor--math { color: $green; text-style: bold; }
+.editor--link { color: $lavender; text-style: underline; }
+.editor--url { color: $blue; }
+.editor--tag { color: $lavender; background: $lavender-page; }
+.editor--quote { color: $blue; text-style: italic; }
+.editor--list-marker { color: $peach; }
+.editor--rule { color: $text-dim; }
+.editor--front-matter { color: $blue; }
+.editor--comment { color: $text-dim; text-style: italic; }
+/* The Markdown characters themselves: #, **, [ ]( ) and so on. */
+.editor--markup { color: $text-dim; text-style: none; }
+
+/* ---------- Search matches in the editor ---------- */
+.editor--match { color: $text-bright; background: $purple; }
+.editor--match-current { color: $page; background: $peach; }
+
+/* ---------- Editor ---------- */
+Screen { background: $page; color: $text-body; }
+
+#editor { background: $page; color: $text-body; padding: 1 2; }
+#editor .text-area--cursor-line { background: $line; }
+#editor .text-area--selection { background: $purple; }
+#editor .text-area--cursor { color: $page; background: $text-bright; }
+#editor.-navigate .text-area--cursor { color: $page; background: $lavender; }
+
+/* ---------- Sidebar ---------- */
+#sidebar { width: 34; background: $page; border-right: solid $rule; padding: 1; }
+.sidebar-title { color: $peach; text-style: underline; margin: 0 1; }
+#search-title { margin: 1 1 0 1; }
+#search-input { background: $lavender-page; color: $text-bright; padding: 0 1; margin: 1 1 0 1; }
+#search-input > .input--placeholder { color: $blue; }
+#search-input > .input--cursor { color: $page; background: $text-bright; text-style: none; }
+#search-input > .input--selection { background: $purple; }
+#search-count { color: $blue; text-style: italic; margin: 0 1; }
+
+NavList { background: $page; color: $text-body; padding: 0 1; margin-top: 1; }
+NavList > .option-list--option-highlighted { color: $text-bright; background: $line; text-style: none; }
+NavList > .option-list--option-hover { background: $line; }
+NavList:focus > .option-list--option-highlighted { color: $lavender; background: $lavender-page; text-style: none; }
+
+/* ---------- Status bar ---------- */
+#status { background: $page; color: $text-muted; }
+#mode { color: $page; background: $peach; text-style: bold; }
+#mode.-navigate { color: $page; background: $lavender; }
+.status--key { color: $text-bright; text-style: bold; }
+.status--file { color: $text-bright; }
+.status--unsaved { color: $peach; }
+
+/* ---------- Dialogs ---------- */
+ModalScreen { background: $page-dark 70%; }
+.dialog { background: $page; border: solid $rule; }
+.dialog-title { color: $text-bright; text-style: bold; }
+.dialog-detail { color: $text-body; }
+.dialog-error { color: $peach; }
+.dialog Input { background: $lavender-page; color: $text-bright; }
+.dialog Button { background: $lavender-page; color: $lavender; }
+.dialog Button:hover { background: $purple; color: $text-bright; }
+.dialog Button:focus { background: $peach; color: $page; text-style: bold; }
+
+/* ---------- Scrollbars ---------- */
+* {
+    scrollbar-color: $purple;
+    scrollbar-color-hover: $purple;
+    scrollbar-color-active: $lavender;
+    scrollbar-background: $page-dark;
+    scrollbar-background-hover: $page-dark;
+    scrollbar-background-active: $page-dark;
+    scrollbar-corner-color: $page-dark;
+}

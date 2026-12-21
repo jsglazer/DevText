@@ -1,0 +1,75 @@
+import AppKit
+
+@MainActor
+enum MainMenu {
+    static func make(fontMenu: NSMenu) -> NSMenu {
+        let main = NSMenu()
+        add("DevText", to: main, [
+            item("About DevText", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+            .separator(),
+            item("Edit Styles…", #selector(AppDelegate.editStyles), ","),
+            .separator(),
+            item("Hide DevText", #selector(NSApplication.hide(_:)), "h"),
+            item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
+            item("Show All", #selector(NSApplication.unhideAllApplications(_:))),
+            .separator(),
+            item("Quit DevText", #selector(NSApplication.terminate(_:)), "q"),
+        ])
+        add("File", to: main, [
+            item("New", #selector(AppDelegate.newDocument), "n"),
+            item("Open…", #selector(AppDelegate.openDocument), "o"),
+            .separator(),
+            item("Close", #selector(NSWindow.performClose(_:)), "w"),
+            item("Save", #selector(EditorWindowController.saveDocument), "s"),
+            item("Save As…", #selector(EditorWindowController.saveDocumentAs), "s", [.command, .shift]),
+        ])
+        add("Edit", to: main, [
+            item("Undo", #selector(EditorWindowController.undo), "z"),
+            item("Redo", #selector(EditorWindowController.redo), "z", [.command, .shift]),
+            .separator(),
+            item("Cut", #selector(EditorWindowController.cutText), "x"),
+            item("Copy", #selector(EditorWindowController.copyText), "c"),
+            item("Paste", #selector(EditorWindowController.pasteText), "v"),
+            item("Select All", #selector(EditorWindowController.selectAllText), "a"),
+            .separator(),
+            item("Find…", #selector(EditorWindowController.findText), "f"),
+        ])
+        let font = NSMenuItem(title: "Font", action: nil, keyEquivalent: "")
+        font.submenu = fontMenu
+        add("View", to: main, [
+            item("Toggle Sidebar", #selector(EditorWindowController.toggleEditorSidebar), "s", [.command, .control]),
+            item("Go to Outline", #selector(EditorWindowController.showOutline), "t"),
+            item("Command Palette", #selector(EditorWindowController.showPalette), "p", [.command, .shift]),
+            .separator(),
+            font,
+            item("Bigger", #selector(AppDelegate.makeTextBigger), "+"),
+            item("Smaller", #selector(AppDelegate.makeTextSmaller), "-"),
+            item("Standard Size", #selector(AppDelegate.resetTextSize), "0"),
+            .separator(),
+            item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
+        ])
+        NSApp.windowsMenu = add("Window", to: main, [
+            item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
+            item("Zoom", #selector(NSWindow.performZoom(_:))),
+        ])
+        return main
+    }
+
+    @discardableResult
+    private static func add(_ title: String, to main: NSMenu, _ items: [NSMenuItem]) -> NSMenu {
+        let menu = NSMenu(title: title)
+        menu.items = items
+        let holder = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        holder.submenu = menu
+        main.addItem(holder)
+        return menu
+    }
+
+    private static func item(
+        _ title: String, _ action: Selector, _ key: String = "", _ modifiers: NSEvent.ModifierFlags = .command
+    ) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        item.keyEquivalentModifierMask = modifiers
+        return item
+    }
+}

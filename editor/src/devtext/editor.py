@@ -1,0 +1,258 @@
+"""The text area: Markdown colouring, search highlights, and insert and navigate modes."""
+
+from collections.abc import Sequence
+
+from rich.style import Style
+from rich.text import Text
+from textual import events
+from textual.binding import Binding
+from textual.document._document import Selection
+from textual.document._document_navigator import DocumentNavigator
+from textual.document._wrapped_document import WrappedDocument
+from textual.geometry import Region
+from textual.message import Message
+from textual.reactive import reactive
+from textual.scroll_view import ScrollView
+from textual.strip import Strip
+from textual.widgets import TextArea
+
+from . import markdown, motions
+from .document import TextDocument
+from .search import Match
+
+NAVIGATE = "navigate"
+INSERT = "insert"
+
+# Keys that do in navigate mode what another key does.
+_ALIASES = {"backspace": "h", "space": "l", "enter": "j"}
+
+
+class _Line(Text):
+    """Puts whole-line styles, such as the cursor line, underneath the markup instead of over it."""
+
+    def stylize(self, style: str | Style, start: int = 0, end: int | None = None) -> None:
+        if start == 0 and end is None:
+            self.stylize_before(style)
+        else:
+            super().stylize(style, start, end)
+
+
+class Editor(TextArea):
+    DEFAULT_CSS = """
+    Editor, Editor:focus { border: none; }
+    """
+
+    COMPONENT_CLASSES = {f"editor--{name}" for name in (*markdown.STYLES, "match", "match-current")}
+
+    BINDINGS = [
+        Binding("alt+left,alt+b", "cursor_word_left", show=False),
+        Binding("alt+right,alt+f", "cursor_word_right", show=False),
+        Binding("alt+backspace", "delete_word_left", show=False),
+    ]
+
+    mode: reactive[str] = reactive(NAVIGATE)
+
+    class ModeChanged(Message):
+        """Insert or navigate mode was entered."""
+
+    class SearchRequested(Message):
+        """The / key was pressed."""
+
+    class StepRequested(Message):
+        """n (1) or N (-1) was pressed."""
+
+        def __init__(self, step: int) -> None:
+            super().__init__()
+            self.step = step
+
+    def __init__(self, text: str = "", *, use_markdown: bool = True, id: str | None = None) -> None:
+        self.use_markdown = use_markdown
+        self.line_kinds: list[str] = []
+        self._matches: dict[int, list[tuple[Match, bool]]] = {}
+        self._count = ""
+        self._pending_g = False
+        super().__init__(text, id=id, soft_wrap=True, tab_behavior="indent", read_only=True)
+        self.cursor_blink = False
+        self.match_cursor_bracket = False
+
+    # ----- Document and colouring -----
+
+    def _set_document(self, text: str, language: str | None) -> None:
+        self.document = TextDocument(text)
+        self.wrapped_document = WrappedDocument(self.document, tab_width=self.indent_width)
+        self.navigator = DocumentNavigator(self.wrapped_document)
+        self._build_highlight_map()
+        self.move_cursor((0, 0))
+        self._rewrap_and_refresh_virtual_size()
+
+    def _build_highlight_map(self) -> None:
+        """Called by TextArea after every edit."""
+        self._line_cache.clear()
+        lines = self.document.lines
+        self.line_kinds = markdown.scan(lines) if self.use_markdown else [""] * len(lines)
+
+    def set_use_markdown(self, use_markdown: bool) -> None:
+        self.use_markdown = use_markdown
+        self._build_highlight_map()
+        self.refresh()
+
+    def set_matches(self, matches: Sequence[Match], current: Match | None) -> None:
+        self._matches = {}
+        for match in matches:
+            self._matches.setdefault(match.row, []).append((match, match == current))
+        self._line_cache.clear()
+        self.refresh()
+
+    def get_line(self, line_index: int) -> Text:
+        line = _Line(self.document.get_line(line_index), end="", no_wrap=True)
+        if self.use_markdown and line_index < len(self.line_kinds):
+            for start, end, name in markdown.spans(line.plain, self.line_kinds[line_index]):
+                line.stylize(self._markup_style(name), start, end)
+        for match, current in self._matches.get(line_index, ()):
+            line.stylize(self._markup_style("match-current" if current else "match"), match.start, match.end)
+        return line
+
+    def _markup_style(self, name: str) -> Style:
+        return self.get_component_rich_style(f"editor--{name}", partial=True)
+
+    def render_lines(self, crop: Region) -> list[Strip]:
+        # The cursor line and selection only add a background, so Markdown colours stay visible under them.
+        self._theme.apply_css(self)
+        for attribute in ("cursor_line_style", "selection_style"):
+            if style := getattr(self._theme, attribute):
+                setattr(self._theme, attribute, Style(bgcolor=style.bgcolor))
+        return ScrollView.render_lines(self, crop)
+
+    # ----- Modes -----
+
+    def on_mount(self) -> None:
+        self.add_class(f"-{self.mode}")
+
+    def watch_mode(self, old: str, mode: str) -> None:
+        self.read_only = mode == NAVIGATE  # Blocks typing, paste, cut and delete.
+        self.remove_class(f"-{old}")
+        self.add_class(f"-{mode}")
+        self._reset_keys()
+        self.post_message(self.ModeChanged())
+
+    def enter_navigate(self) -> None:
+        if self.mode == NAVIGATE:
+            return
+        self.mode = NAVIGATE
+        self.history.checkpoint()
+        row, column = self.cursor_location
+        self.move_cursor(motions.clamp(self.document.lines, (row, column - 1)))
+
+    def enter_insert(self) -> None:
+        self.history.checkpoint()
+        self.mode = INSERT
+
+    def go_to(self, row: int, column: int = 0, *, center: bool = True) -> None:
+        self.move_cursor(self.clamp_visitable((row, column)), center=center)
+
+    def _reset_keys(self) -> None:
+        self._count = ""
+        self._pending_g = False
+
+    @property
+    def pending_keys(self) -> str:
+        return self._count + ("g" if self._pending_g else "")
+
+    # ----- Keys -----
+
+    def check_consume_key(self, key: str, character: str | None = None) -> bool:
+        return key == "tab" or (character is not None and character.isprintable())
+
+    async def _on_key(self, event: events.Key) -> None:
+        if event.key == "escape":
+            event.stop()
+            event.prevent_default()
+            if self.mode == INSERT:
+                self.enter_navigate()
+            else:
+                self._reset_keys()
+                self.selection = Selection.cursor(self.cursor_location)
+            return
+        if self.mode == INSERT:
+            return  # TextArea's own handler runs next.
+        key = _ALIASES.get(event.key) or (event.character if event.is_printable else event.key)
+        if key is not None and self._navigate(key):
+            event.stop()
+            event.prevent_default()
+        elif event.is_printable or event.key == "tab":
+            # Unused letters do nothing, rather than reaching other key bindings.
+            event.stop()
+            event.prevent_default()
+
+    def _navigate(self, key: str) -> bool:
+        """Run one navigate-mode key. Returns False if the key means nothing here."""
+        if key.isascii() and key.isdigit() and (key != "0" or self._count):
+            self._count = (self._count + key)[:6]
+            self._pending_g = False
+            return True
+        had_count = bool(self._count)
+        count = int(self._count or 1)
+        after_g = self._pending_g
+        self._reset_keys()
+
+        lines = self.document.lines
+        if key == "g":
+            if after_g:
+                self.go_to(count - 1, center=False)
+            else:
+                self._pending_g = True
+                self._count = str(count) if had_count else ""
+        elif key == "G":
+            self.go_to(count - 1 if had_count else len(lines) - 1, center=False)
+        elif key in motions.MOTIONS:
+            position = motions.move(lines, self.cursor_location, key, count)
+            self.move_cursor(position)
+        elif key in ("j", "k"):
+            self._move_rows(count if key == "j" else -count)
+        elif key in ("ctrl+d", "ctrl+u"):
+            rows = max(1, self.scrollable_content_region.height // 2) * count
+            self._move_rows(rows if key == "ctrl+d" else -rows)
+        elif key == "/":
+            self.post_message(self.SearchRequested())
+        elif key in ("n", "N"):
+            self.post_message(self.StepRequested(1 if key == "n" else -1))
+        elif key == "i":
+            self.enter_insert()
+        elif key == "a":
+            row, column = self.cursor_location
+            self.enter_insert()
+            self.move_cursor((row, min(column + 1, len(lines[row]))))
+        elif key == "o":
+            row = self.cursor_location[0]
+            self.enter_insert()
+            self.move_cursor(self.insert("\n", (row, len(lines[row]))).end_location)
+        elif key == "u":
+            self._replay(self.undo, count)
+        elif key == "ctrl+r":
+            self._replay(self.redo, count)
+        else:
+            return False
+        return True
+
+    def _move_rows(self, rows: int) -> None:
+        """Move by screen rows, so long wrapped paragraphs are easy to walk through."""
+        step = self.get_cursor_down_location if rows > 0 else self.get_cursor_up_location
+        edge = len(self.document.lines) - 1 if rows > 0 else 0
+        for _ in range(abs(rows)):
+            before = self.cursor_location
+            target = step()
+            # On the first or last screen row TextArea jumps to the line's end; Vim stays put.
+            if target == before or (
+                before[0] == edge and self._screen_row(target) == self._screen_row(before)
+            ):
+                break
+            self.move_cursor(target, record_width=False)
+        self.move_cursor(motions.clamp(self.document.lines, self.cursor_location), record_width=False)
+
+    def _screen_row(self, location: tuple[int, int]) -> int:
+        return self.wrapped_document.location_to_offset(location).y
+
+    def _replay(self, action, count: int) -> None:
+        for _ in range(count):
+            action()
+        self.move_cursor(motions.clamp(self.document.lines, self.cursor_location))

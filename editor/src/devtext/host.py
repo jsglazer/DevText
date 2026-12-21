@@ -1,0 +1,26 @@
+"""How the editor talks to DevText.app, which runs it in an embedded terminal.
+
+The app reads the window title. When DEVTEXT_HOST is set the title carries the document's state:
+``DEVTEXT;<unsaved 0|1>;<#rrggbb page colour>;<percent-encoded path>``. The Swift side parses this in
+Sources/DevTextCore/HostState.swift.
+"""
+
+import os
+from pathlib import Path
+from urllib.parse import quote
+
+
+def is_hosted() -> bool:
+    return "DEVTEXT_HOST" in os.environ
+
+
+def title(path: Path | None, unsaved: bool, background: str) -> str:
+    if is_hosted():
+        return f"DEVTEXT;{int(unsaved)};{background};{quote(str(path or ''))}"
+    name = path.name if path else "Untitled"
+    printable = "".join(character for character in name if character.isprintable())
+    return f"{'● ' if unsaved else ''}{printable} — DevText"
+
+
+def title_sequence(text: str) -> str:
+    return f"\x1b]2;{text}\x07"
