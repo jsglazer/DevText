@@ -10,7 +10,7 @@ from textual.content import Content
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
-from . import recent
+from . import __version__, recent
 from .editor import INSERT
 from .markdown import Heading
 from .search import Match, excerpt
@@ -175,6 +175,7 @@ class StatusBar(Horizontal):
     StatusBar #mode { width: auto; padding: 0 1; }
     StatusBar #hints { width: 1fr; padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis; }
     StatusBar #info { width: auto; padding: 0 1; text-wrap: nowrap; }
+    StatusBar #version { width: auto; padding: 0 1; }
     """
 
     COMPONENT_CLASSES = {"status--key", "status--file", "status--unsaved"}
@@ -205,6 +206,7 @@ class StatusBar(Horizontal):
         yield Static(id="mode")
         yield Static(id="hints")
         yield Static(id="info")
+        yield Static(f"v{__version__}", id="version")
 
     def show_mode(self, mode: str) -> None:
         badge = self.query_one("#mode", Static)

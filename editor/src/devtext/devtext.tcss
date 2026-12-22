@@ -87,6 +87,7 @@ NavList:focus > .option-list--option-highlighted { color: $lavender; background:
 .status--key { color: $text-bright; text-style: bold; }
 .status--file { color: $text-bright; }
 .status--unsaved { color: $peach; }
+#version { color: $text-dim; }
 
 /* ---------- Command bar, below the status bar ---------- */
 #command-bar { background: $page-dark; color: $text-body; }

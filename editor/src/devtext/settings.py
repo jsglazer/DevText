@@ -12,15 +12,19 @@ class Settings:
     line_numbers: bool = False
     # The top of the sidebar lists recent files instead of the outline.
     recent_files: bool = False
+    # The document saved last. DevText.app opens it when it starts.
+    last_edited: str = ""
 
 
 def load(path: Path) -> Settings:
     """Read the options. A missing or damaged file gives the defaults."""
     try:
         values = json.loads(path.read_text(encoding="utf-8"))
+        last_edited = values.get("last_edited")
         return Settings(
             line_numbers=values.get("line_numbers") is True,
             recent_files=values.get("recent_files") is True,
+            last_edited=last_edited if isinstance(last_edited, str) else "",
         )
     except (OSError, ValueError, AttributeError):
         return Settings()

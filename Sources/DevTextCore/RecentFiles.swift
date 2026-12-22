@@ -20,6 +20,15 @@ public enum RecentFiles {
         return entries(paths.filter { FileManager.default.fileExists(atPath: $0) })
     }
 
+    /// The document saved last, or the newest recent file if that one is gone. The editor keeps it in its options,
+    /// which are defined in `editor/src/devtext/settings.py`.
+    public static func lastEdited(in folder: URL = url.deletingLastPathComponent()) -> String? {
+        let saved = (try? Data(contentsOf: folder.appendingPathComponent("settings.json")))
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["last_edited"] as? String
+        if let saved, FileManager.default.fileExists(atPath: saved) { return saved }
+        return load(from: folder.appendingPathComponent(url.lastPathComponent)).first?.path
+    }
+
     public static func entries(_ paths: [String]) -> [Entry] {
         let names = paths.map { ($0 as NSString).lastPathComponent }
         return zip(paths, names).map { path, name in

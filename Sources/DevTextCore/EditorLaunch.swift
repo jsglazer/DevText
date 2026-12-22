@@ -1,6 +1,6 @@
 import Foundation
 
-/// What a window shows when it opens.
+/// What a tab shows when it opens.
 public enum EditorDocument: Equatable, Sendable {
     case untitled
     case file(String)

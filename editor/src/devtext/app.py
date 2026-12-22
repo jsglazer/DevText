@@ -289,7 +289,7 @@ class DevTextApp(App[None]):
         self.open_recent(self.sidebar.recent_files[event.option_index])
 
     def open_recent(self, path: Path) -> None:
-        """Open a file from the list: in its own window in DevText.app, or here in a terminal."""
+        """Open a file from the list: in its own tab in DevText.app, or here in a terminal."""
         if len(self.screen_stack) > 1:
             return
         self.report(f"Open recent: {path.name}")
@@ -318,7 +318,7 @@ class DevTextApp(App[None]):
 
     @on(Editor.OpenRequested)
     def action_open(self) -> None:
-        """Open another file: in a new window in DevText.app, or in place of this one in a terminal."""
+        """Open another file: in a new tab in DevText.app, or in place of this one in a terminal."""
         if len(self.screen_stack) > 1:
             return
         self.report("Open")
@@ -407,6 +407,8 @@ class DevTextApp(App[None]):
         self._write_title()
         self._refresh_cursor()
         self._add_recent()
+        if path != self.user_styles:
+            self._change_settings(last_edited=str(path))
         self.report(f"Saved {path.name}")
         if then:
             then()
@@ -561,7 +563,7 @@ class DevTextApp(App[None]):
         self.editor.show_line_numbers = self.settings.line_numbers
         self.report("Show line numbers" if self.settings.line_numbers else "Hide line numbers")
 
-    def _change_settings(self, **changes: bool) -> None:
+    def _change_settings(self, **changes: bool | str) -> None:
         """Change options here and in the saved file, keeping what other windows saved there."""
         self.settings = replace(self.settings, **changes)
         try:

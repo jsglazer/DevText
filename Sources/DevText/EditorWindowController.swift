@@ -2,7 +2,7 @@ import AppKit
 import DevTextCore
 import SwiftTerm
 
-/// One window with one editor process in an embedded terminal. The editor owns the document and asks about
+/// One tab with one editor process in an embedded terminal. The editor owns the document and asks about
 /// unsaved changes itself; this class only passes on menu commands and shows the state it reports.
 @MainActor
 final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalProcessTerminalViewDelegate, NSMenuItemValidation {
@@ -30,7 +30,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalP
         window.delegate = self
         window.isReleasedWhenClosed = false
         window.isRestorable = false
-        window.tabbingMode = .disallowed
+        window.tabbingMode = .automatic
         window.titlebarAppearsTransparent = true
         window.contentMinSize = NSSize(width: 480, height: 260)
         window.contentView = terminal
@@ -94,11 +94,19 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalP
         onClose?(self)
     }
 
+    /// The + button in the tab bar.
+    override func newWindowForTab(_: Any?) {
+        (NSApp.delegate as? AppDelegate)?.open(.untitled, in: window)
+    }
+
     // MARK: Menu commands
 
-    func validateMenuItem(_: NSMenuItem) -> Bool {
-        isRunning
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(moveToNewWindow) { return (window?.tabbedWindows?.count ?? 1) > 1 }
+        return isRunning
     }
+
+    @objc func moveToNewWindow(_ sender: Any?) { window?.moveTabToNewWindow(sender) }
 
     @objc func saveDocument(_: Any?) { terminal.send(EditorKey.save) }
     @objc func saveDocumentAs(_: Any?) { terminal.send(EditorKey.saveAs) }

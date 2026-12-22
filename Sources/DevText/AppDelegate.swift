@@ -2,12 +2,13 @@ import AppKit
 import DevTextCore
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
     private var controllers: [EditorWindowController] = []
     private let fontMenu = NSMenu(title: "Font")
     private let recentMenu = NSMenu(title: "Open Recent")
 
     func applicationWillFinishLaunching(_: Notification) {
+        // The app adds tabs itself. AppKit's own tab menu items would also take Control-Tab from the sidebar.
         NSWindow.allowsAutomaticWindowTabbing = false
         fontMenu.delegate = self
         recentMenu.delegate = self
@@ -23,8 +24,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Opening
 
+    /// Runs when the app starts without a file to open.
     func applicationOpenUntitledFile(_: NSApplication) -> Bool {
-        open(.untitled)
+        open(RecentFiles.lastEdited().map(EditorDocument.file) ?? .untitled)
         return true
     }
 
@@ -58,7 +60,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         open(.styles)
     }
 
-    private func open(_ document: EditorDocument) {
+    /// Opens a document in a new tab of the given window, or of the front one.
+    func open(_ document: EditorDocument, in window: NSWindow? = nil) {
         if case let .file(path) = document, let existing = controllers.first(where: { $0.state.path == path }) {
             existing.window?.makeKeyAndOrderFront(nil)
             return
@@ -76,11 +79,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         controller.onClose = { [weak self] closed in
             self?.controllers.removeAll { $0 === closed }
         }
-        if let front = controllers.last?.window, let window = controller.window {
-            window.setFrame(front.frame.offsetBy(dx: 24, dy: -24), display: false)
-        }
+        let host = window ?? frontWindow
         controllers.append(controller)
+        if let host, let tab = controller.window {
+            (host.tabGroup?.windows.last ?? host).addTabbedWindow(tab, ordered: .above)
+        }
         controller.showWindow(nil)
+    }
+
+    /// The editor window nearest the front. Tabs that aren't showing and minimized windows don't count.
+    private var frontWindow: NSWindow? {
+        NSApp.orderedWindows.first { $0.isVisible && $0.windowController is EditorWindowController }
+    }
+
+    /// Windows whose tabs are not in the front window.
+    private var otherWindows: [NSWindow] {
+        guard let front = frontWindow else { return [] }
+        let tabs = front.tabbedWindows ?? [front]
+        return controllers.compactMap(\.window).filter { !tabs.contains($0) }
+    }
+
+    /// Moves every tab to the front window. AppKit's own command does nothing while automatic tabs are off.
+    @objc func mergeWindows(_: Any?) {
+        guard let front = frontWindow else { return }
+        for window in otherWindows {
+            (front.tabGroup?.windows.last ?? front).addTabbedWindow(window, ordered: .above)
+        }
+        front.makeKeyAndOrderFront(nil)
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        item.action != #selector(mergeWindows) || !otherWindows.isEmpty
     }
 
     // MARK: Quitting

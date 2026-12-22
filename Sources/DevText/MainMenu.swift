@@ -39,6 +39,10 @@ enum MainMenu {
         NSApp.windowsMenu = add("Window", to: main, [
             item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
             item("Zoom", #selector(NSWindow.performZoom(_:))),
+            .separator(),
+            item("Show Previous Tab", #selector(NSWindow.selectPreviousTab(_:)), "[", [.command, .shift]),
+            item("Show Next Tab", #selector(NSWindow.selectNextTab(_:)), "]", [.command, .shift]),
+            item("Merge All Windows", #selector(AppDelegate.mergeWindows)),
         ])
         return main
     }
@@ -51,6 +55,9 @@ enum MainMenu {
             item("Switch Outline and Recent Files", #selector(EditorWindowController.switchSidebarList), "\t", .control),
             item("Toggle Line Numbers", #selector(EditorWindowController.toggleLineNumbers), "l"),
             item("Command Palette", #selector(EditorWindowController.showPalette), "p", [.command, .shift]),
+            .separator(),
+            // The same name as in the menu that macOS shows for a tab.
+            item("Move Tab to New Window", #selector(EditorWindowController.moveToNewWindow)),
             .separator(),
             submenu("Font", fontMenu),
             item("Bigger", #selector(AppDelegate.makeTextBigger), "+"),

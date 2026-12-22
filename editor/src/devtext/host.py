@@ -5,7 +5,7 @@ The app reads the window title. When DEVTEXT_HOST is set the title carries the d
 Sources/DevTextCore/HostState.swift.
 
 The title ``DEVTEXT;open`` asks the app to show its Open panel. The state follows it straight away.
-``DEVTEXT;open;<percent-encoded path>`` asks it to open that file in its own window.
+``DEVTEXT;open;<percent-encoded path>`` asks it to open that file in its own tab.
 """
 
 import os

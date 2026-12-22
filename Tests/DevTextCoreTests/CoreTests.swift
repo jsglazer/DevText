@@ -75,3 +75,20 @@ func rejectsBadColours(hex: String) {
     try Data("{".utf8).write(to: list)
     #expect(RecentFiles.load(from: list).isEmpty)
 }
+
+@Test func startsWithTheLastEditedFile() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    #expect(RecentFiles.lastEdited(in: folder) == nil)
+
+    let edited = folder.appendingPathComponent("edited.md"), viewed = folder.appendingPathComponent("viewed.md")
+    try Data().write(to: edited)
+    try Data().write(to: viewed)
+    try JSONEncoder().encode([viewed.path, edited.path]).write(to: folder.appendingPathComponent("recent.json"))
+    #expect(RecentFiles.lastEdited(in: folder) == viewed.path)
+    try JSONEncoder().encode(["last_edited": edited.path]).write(to: folder.appendingPathComponent("settings.json"))
+    #expect(RecentFiles.lastEdited(in: folder) == edited.path)
+    try FileManager.default.removeItem(at: edited)
+    #expect(RecentFiles.lastEdited(in: folder) == viewed.path)
+}

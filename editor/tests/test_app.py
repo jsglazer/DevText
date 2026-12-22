@@ -5,7 +5,7 @@ import re
 import pytest
 from textual import events
 
-from devtext import host, recent
+from devtext import __version__, host, recent, settings
 from devtext.app import DevTextApp
 from devtext.dialogs import ChoiceDialog, CommandsDialog, OpenDialog, PathDialog
 
@@ -542,3 +542,22 @@ async def test_any_text_format_opens(make, name):
     async with app.run_test() as pilot:
         await pilot.press("i", "x", "escape", "s")
         assert app.path.read_text() == 'x{"a": 1}\n# b\n'
+
+
+async def test_version_is_in_the_bottom_right_of_the_status_bar(make):
+    app = make()
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        version = app.status.query_one("#version")
+        assert str(version.render()) == f"v{__version__}"
+        assert version.region.right == app.size.width
+
+
+async def test_saving_remembers_the_last_edited_file(make):
+    app = make()
+    async with app.run_test() as pilot:
+        assert settings.load(app.settings_path).last_edited == ""
+        await pilot.press("i", "x", "escape", "s")
+        assert settings.load(app.settings_path).last_edited == str(app.path)
+        await pilot.press("alt+l")
+        assert settings.load(app.settings_path).last_edited == str(app.path)

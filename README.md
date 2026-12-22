@@ -15,7 +15,7 @@ The app is notarized by Apple, so it opens without a warning.
 
 ## Updating
 
-DevText doesn't check for updates itself. To see your version, choose **DevText > About DevText** and compare it with the [latest release](https://github.com/jsglazer/DevText/releases/latest). To update:
+DevText doesn't check for updates itself. Your version is at the right end of the status bar; compare it with the [latest release](https://github.com/jsglazer/DevText/releases/latest). To update:
 
 1. Save your work and quit DevText (`⌘Q`).
 2. Download the new `.dmg` from the latest release and open it.
@@ -27,7 +27,7 @@ If you build from source instead, run `git pull` and then `make app`, quit DevTe
 
 ## Modes
 
-DevText opens in navigate mode. Press `i` to type and `esc` to go back; no other key starts typing. Press `m` for a list of every command. The status bar shows the mode on the left.
+DevText opens in navigate mode. Press `i` to type and `esc` to go back; no other key starts typing. Press `m` for a list of every command. The status bar shows the mode on the left and DevText's version on the right.
 
 Below it, the command bar shows the last command you ran and when, such as `12-21 12:19:31 Down: 5j`.
 
@@ -42,7 +42,7 @@ Below it, the command bar shows the last command you ran and when, such as `12-2
 | `/` then `n` `N` | Search, next match, previous match |
 | `i` | Insert text at the cursor |
 | `s` | Save |
-| `o` | Open a file, in a new window in the app or in place of the current one in a terminal |
+| `o` | Open a file, in a new tab in the app or in place of the current one in a terminal |
 | `m` | List all commands |
 | `u` `ctrl+r` | Undo and redo |
 
@@ -77,11 +77,17 @@ Press `/` and type. `↓` and `↑` move through the results while you are still
 
 DevText opens any text file saved as UTF-8, whatever its extension: `.txt`, `.md`, `.json`, `.vs`, source code and so on. Only Markdown and `.txt` files, and files without an extension, get Markdown colours.
 
-The last 20 files you opened or saved are in **File > Open Recent**, in the sidebar (`⌥R`) and in the command palette. In the app they open in a new window; in a terminal they replace the current file.
+The last 20 files you opened or saved are in **File > Open Recent**, in the sidebar (`⌥R`) and in the command palette. In the app they open in a new tab; in a terminal they replace the current file.
+
+## Tabs and windows
+
+In the app, every document opens in a tab of the front window. `⇧⌘[` and `⇧⌘]` go to the previous and next tab, and `⌘W` closes one. To give a tab its own window, choose **View > Move Tab to New Window**, or right-click the tab. That window can have tabs of its own. **Window > Merge All Windows** puts everything back together.
+
+When you start the app without choosing a file, it opens the document you last saved.
 
 ## Styles
 
-Every colour and text style is in one CSS file, [`devtext.tcss`](editor/src/devtext/devtext.tcss). Choose **DevText > Edit Styles…** (or run `devtext --styles`) to open your own copy at `~/.config/devtext/devtext.tcss`. Saving it restyles every open window. If the file has a mistake, DevText says so and keeps the last good styles. Delete it to go back to the defaults.
+Every colour and text style is in one CSS file, [`devtext.tcss`](editor/src/devtext/devtext.tcss). Choose **DevText > Edit Styles…** (or run `devtext --styles`) to open your own copy at `~/.config/devtext/devtext.tcss`. Saving it restyles every open document. If the file has a mistake, DevText says so and keeps the last good styles. Delete it to go back to the defaults.
 
 The file uses [Textual CSS](https://textual.textualize.io/guide/CSS/), which can set colour, background, bold, italic, underline and strike. Font and text size are in the **View** menu.
 
