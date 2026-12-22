@@ -43,6 +43,7 @@ func rejectsBadColours(hex: String) {
 
 @Test func menuKeysMatchTheEditor() {
     #expect(EditorKey.save == Array("\u{1B}[115;3u".utf8))
+    #expect(EditorKey.lineWrap == Array("\u{1B}[119;3u".utf8))
     #expect(EditorKey.quit == Array("\u{1B}[113;3u".utf8))
 }
 
@@ -91,4 +92,10 @@ func rejectsBadColours(hex: String) {
     #expect(RecentFiles.lastEdited(in: folder) == edited.path)
     try FileManager.default.removeItem(at: edited)
     #expect(RecentFiles.lastEdited(in: folder) == viewed.path)
+}
+
+@Test func titleBarShowsTheFullPath() {
+    #expect(HostState(path: "/a/b/note.md").displayPath == "/a/b/note.md")
+    #expect(HostState(path: NSHomeDirectory() + "/Notes/note.md").displayPath == "~/Notes/note.md")
+    #expect(HostState().displayPath == "Untitled")
 }

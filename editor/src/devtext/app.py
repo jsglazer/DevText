@@ -14,7 +14,7 @@ from textual.containers import Horizontal
 from textual.screen import Screen
 from textual.widgets import Input, OptionList, TextArea
 
-from . import files, host, recent, search, settings
+from . import files, host, recent, search, settings, syntax
 from .dialogs import ChoiceDialog, CommandsDialog, OpenDialog, PathDialog
 from .document import has_mixed_newlines
 from .editor import Editor
@@ -43,6 +43,7 @@ class DevTextApp(App[None]):
         Binding("alt+shift+tab", "sidebar_section(-1)", "Previous sidebar section", priority=True),
         Binding("alt+b", "toggle_sidebar", "Sidebar", priority=True),
         Binding("alt+l", "toggle_line_numbers", "Line numbers", priority=True),
+        Binding("alt+w", "toggle_wrap", "Line wrap", priority=True),
         # Textual's own ctrl+q quits without asking about unsaved changes, so it stays replaced.
         Binding("alt+q,ctrl+q", "request_quit", "Quit", priority=True),
         Binding("escape", "focus_editor", show=False),
@@ -67,7 +68,14 @@ class DevTextApp(App[None]):
         self._styles_checked = False
 
     def compose(self) -> ComposeResult:
-        editor = Editor(self._initial_text, use_markdown=files.is_markdown(self.path), id="editor")
+        use_markdown, lexer = syntax.for_file(self.path, self._initial_text)
+        editor = Editor(
+            self._initial_text,
+            use_markdown=use_markdown,
+            lexer=lexer,
+            soft_wrap=self.settings.wrap,
+            id="editor",
+        )
         editor.show_line_numbers = self.settings.line_numbers
         with Horizontal(id="main"):
             yield Sidebar()
@@ -230,7 +238,7 @@ class DevTextApp(App[None]):
         text, self._stamp = files.load(path)
         self.path = path
         self.editor.enter_navigate()
-        self.editor.set_use_markdown(files.is_markdown(path))
+        self.editor.set_language(*syntax.for_file(path, text))
         self.editor.load_text(text)
         self._saved_text = self.editor.text
         self.unsaved = False
@@ -401,7 +409,8 @@ class DevTextApp(App[None]):
             return
         if path != self.path:
             self.path = path
-            self.editor.set_use_markdown(files.is_markdown(path))
+            self.editor.set_language(*syntax.for_file(path, text))
+            self.editor.recolour()
         self._saved_text = text
         self.unsaved = self.editor.text != text
         self._write_title()
@@ -477,6 +486,11 @@ class DevTextApp(App[None]):
             self.editor.enter_navigate()
             self.sidebar.remove_class("-hidden")
             self.sidebar.search_input.focus()
+
+    @on(Editor.TypedAhead)
+    def _typed_ahead(self, event: Editor.TypedAhead) -> None:
+        # The focus also changes in a later callback, so this comes after it.
+        self.call_later(self.sidebar.search_input.post_message, event.key)
 
     @on(OptionList.OptionSelected, "#outline")
     def _heading_selected(self, event: OptionList.OptionSelected) -> None:
@@ -563,6 +577,12 @@ class DevTextApp(App[None]):
         self.editor.show_line_numbers = self.settings.line_numbers
         self.report("Show line numbers" if self.settings.line_numbers else "Hide line numbers")
 
+    def action_toggle_wrap(self) -> None:
+        """Wrap long lines or let them run off the side, here and in windows opened from now on."""
+        self._change_settings(wrap=not self.settings.wrap)
+        self.editor.soft_wrap = self.settings.wrap
+        self.report("Wrap lines" if self.settings.wrap else "Don't wrap lines")
+
     def _change_settings(self, **changes: bool | str) -> None:
         """Change options here and in the saved file, keeping what other windows saved there."""
         self.settings = replace(self.settings, **changes)
@@ -601,6 +621,7 @@ class DevTextApp(App[None]):
         yield SystemCommand(
             "Toggle line numbers", "Show or hide line numbers", self.action_toggle_line_numbers
         )
+        yield SystemCommand("Toggle line wrap", "Wrap long lines, or don't", self.action_toggle_wrap)
         yield SystemCommand("Show commands", "List every key command", self.action_show_commands)
         yield SystemCommand("Edit styles", "Open your own copy of the stylesheet", self.action_edit_styles)
         yield SystemCommand("Quit", "Close DevText", self.action_request_quit)

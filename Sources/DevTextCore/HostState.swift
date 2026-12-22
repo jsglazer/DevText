@@ -54,6 +54,11 @@ public struct HostState: Equatable, Sendable {
         self.init(isUnsaved: fields[1] == "1", background: PageColor(hex: String(fields[2])), path: path.isEmpty ? nil : path)
     }
 
+    /// The full path for the title bar, with the home folder as `~`.
+    public var displayPath: String {
+        path.map { ($0 as NSString).abbreviatingWithTildeInPath } ?? displayName
+    }
+
     public var displayName: String {
         path.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "Untitled"
     }

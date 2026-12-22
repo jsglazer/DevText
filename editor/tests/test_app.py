@@ -56,7 +56,7 @@ async def test_only_i_enters_insert_mode(make):
     app = make("abc\ndef")
     async with app.run_test() as pilot:
         for key in [
-            *"abcdefghjklnpqrtuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
+            *"abcdeghjklnpqrtuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
             "enter",
             "space",
             "tab",

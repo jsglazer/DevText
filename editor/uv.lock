@@ -24,6 +24,7 @@ wheels = [
 name = "devtext"
 source = { editable = "." }
 dependencies = [
+    { name = "pygments" },
     { name = "textual" },
 ]
 
@@ -36,7 +37,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "textual", specifier = "==8.2.8" }]
+requires-dist = [
+    { name = "pygments", specifier = ">=2.19" },
+    { name = "textual", specifier = "==8.2.8" },
+]
 
 [package.metadata.requires-dev]
 dev = [

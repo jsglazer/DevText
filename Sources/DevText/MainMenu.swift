@@ -34,6 +34,8 @@ enum MainMenu {
             item("Select All", #selector(EditorWindowController.selectAllText), "a"),
             .separator(),
             item("Find…", #selector(EditorWindowController.findText), "f"),
+            item("Go to Start of Line", #selector(EditorWindowController.goToLineStart), "\u{F702}"), // left arrow
+            item("Go to End of Line", #selector(EditorWindowController.goToLineEnd), "\u{F703}"), // right arrow
         ])
         add("View", to: main, viewItems(fontMenu: fontMenu))
         NSApp.windowsMenu = add("Window", to: main, [
@@ -54,6 +56,7 @@ enum MainMenu {
             item("Go to Recent Files", #selector(EditorWindowController.showRecentFiles), "r"),
             item("Switch Outline and Recent Files", #selector(EditorWindowController.switchSidebarList), "\t", .control),
             item("Toggle Line Numbers", #selector(EditorWindowController.toggleLineNumbers), "l"),
+            item("Toggle Line Wrap", #selector(EditorWindowController.toggleLineWrap), "w", [.command, .control]),
             item("Command Palette", #selector(EditorWindowController.showPalette), "p", [.command, .shift]),
             .separator(),
             // The same name as in the menu that macOS shows for a tab.

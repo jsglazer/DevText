@@ -23,6 +23,8 @@ $lavender-page: #3a3f55;
 $peach: #f8d2a4;
 $green: #63b16b;
 $purple: #574b76;
+$cyan: #8fd0d6;
+$red: #ff8f8f;
 
 /* ---------- Markdown in the editor ---------- */
 .editor--h1 { color: $peach; text-style: bold underline; }
@@ -49,6 +51,29 @@ $purple: #574b76;
 .editor--comment { color: $text-dim; text-style: italic; }
 /* The Markdown characters themselves: #, **, [ ]( ) and so on. */
 .editor--markup { color: $text-dim; text-style: none; }
+
+/* ---------- Code in the editor ---------- */
+.editor--syntax-comment { color: $text-dim; text-style: italic; }
+.editor--syntax-keyword { color: $lavender; }
+.editor--syntax-string { color: $green; }
+.editor--syntax-number { color: $peach; }
+.editor--syntax-constant { color: $peach; }
+.editor--syntax-type { color: $blue; }
+.editor--syntax-function { color: $cyan; }
+.editor--syntax-builtin { color: $cyan; }
+.editor--syntax-tag { color: $lavender; }
+.editor--syntax-attribute { color: $blue; }
+.editor--syntax-variable { color: $text-bright; }
+.editor--syntax-operator { color: $text-muted; }
+.editor--syntax-inserted { color: $green; }
+.editor--syntax-deleted { color: $red; }
+.editor--syntax-heading { color: $peach; text-style: bold; }
+
+/* ---------- Brackets in the editor ---------- */
+/* The bracket at the cursor and its partner. */
+.editor--bracket-match { color: $text-bright; background: $purple; text-style: bold; }
+/* Brackets without a partner. */
+.editor--bracket-unclosed { color: $page; background: $red; }
 
 /* ---------- Search matches in the editor ---------- */
 .editor--match { color: $text-bright; background: $purple; }

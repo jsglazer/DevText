@@ -36,6 +36,9 @@ public enum EditorKey {
     public static let saveAs: [UInt8] = Array("\u{1B}[24~".utf8) // f12
     public static let search = option("f")
     public static let lineNumbers = option("l")
+    public static let lineWrap = option("w")
+    public static let lineStart: [UInt8] = Array("\u{1B}[H".utf8) // home
+    public static let lineEnd: [UInt8] = Array("\u{1B}[F".utf8) // end
     public static let outline = option("t")
     public static let recentFiles = option("r")
     public static let switchList: [UInt8] = Array("\u{1B}[9;5u".utf8) // ctrl+tab

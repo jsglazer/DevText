@@ -67,7 +67,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalP
 
     private func showState() {
         guard let window else { return }
-        window.title = state.displayName
+        window.title = state.displayPath
+        window.tab.title = state.displayName
         window.representedURL = state.path.map { URL(fileURLWithPath: $0) }
         window.isDocumentEdited = state.isUnsaved
         if let page = state.background {
@@ -122,6 +123,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalP
     @objc func switchSidebarList(_: Any?) { terminal.send(EditorKey.switchList) }
     @objc func toggleEditorSidebar(_: Any?) { terminal.send(EditorKey.sidebar) }
     @objc func toggleLineNumbers(_: Any?) { terminal.send(EditorKey.lineNumbers) }
+    @objc func toggleLineWrap(_: Any?) { terminal.send(EditorKey.lineWrap) }
+    @objc func goToLineStart(_: Any?) { terminal.send(EditorKey.lineStart) }
+    @objc func goToLineEnd(_: Any?) { terminal.send(EditorKey.lineEnd) }
     @objc func showPalette(_: Any?) { terminal.send(EditorKey.palette) }
 
     // MARK: Editor process

@@ -39,7 +39,7 @@ Below it, the command bar shows the last command you ran and when, such as `12-2
 | `{` `}` | Previous and next paragraph |
 | `gg` `G` | Top and bottom of the document; `12G` goes to line 12 |
 | `ctrl+d` `ctrl+u` | Half a page down and up |
-| `/` then `n` `N` | Search, next match, previous match |
+| `f` or `/`, then `n` `N` | Search, next match, previous match |
 | `i` | Insert text at the cursor |
 | `s` | Save |
 | `o` | Open a file, in a new tab in the app or in place of the current one in a terminal |
@@ -54,6 +54,8 @@ In insert mode the Mac's usual control keys work: `ctrl+f` `ctrl+b` `ctrl+n` `ct
 
 | Key | Mac menu | Does |
 |---|---|---|
+| `⌘←` `⌘→` | `⌘←` `⌘→` | Start and end of the line; in a wrapped paragraph, of the screen row |
+| `⌃Space` | | Start a selection, described below |
 | `⌥S` | `⌘S` | Save |
 | `F12` | `⇧⌘S` | Save as |
 | `⌥O` | `⌘O` | Open |
@@ -64,20 +66,31 @@ In insert mode the Mac's usual control keys work: `ctrl+f` `ctrl+b` `ctrl+n` `ct
 | `⌥Tab` | | Move through the sidebar: outline or recent files, search, results. `⇧⌥Tab` goes back, `esc` returns to the text |
 | `⌥B` | `⌃⌘S` | Show or hide the sidebar |
 | `⌥L` | `⌘L` | Show or hide line numbers; DevText remembers the choice |
+| `⌥W` | `⌃⌘W` | Wrap long lines, or let them run off the side; DevText remembers the choice |
 | `⌥P` | `⇧⌘P` | Command palette |
 | `⌥Q` | `⌘Q` | Quit |
+
+`⌃Space` starts a selection at the cursor, and every movement then extends it, including searches. `⌘C` copies it and `esc` cancels it. In navigate mode the character under the cursor is part of the selection; press `i` to type over it, cut it or delete it. If you have several keyboard layouts, macOS may use `⌃Space` to switch between them; you can turn that off in **System Settings > Keyboard > Keyboard Shortcuts > Input Sources**.
 
 In a terminal, the Option shortcuts need Option to act as Alt or Meta. `⌥F`, `⌥B`, `⌥Tab` and `⌃Tab` also need a terminal with the kitty keyboard protocol, such as Ghostty, kitty or iTerm2; others send the same codes for word movement and Shift-Tab.
 
 ## Search
 
-Press `/` and type. `↓` and `↑` move through the results while you are still in the search box, and `enter` puts the cursor on the current one. After that, `n` and `N` go to the next and previous match. Search ignores case unless you type a capital letter.
+Press `f` or `/` and type. `↓` and `↑` move through the results while you are still in the search box, and `enter` puts the cursor on the current one. After that, `n` and `N` go to the next and previous match. Search ignores case unless you type a capital letter.
 
 ## Files
 
-DevText opens any text file saved as UTF-8, whatever its extension: `.txt`, `.md`, `.json`, `.vs`, source code and so on. Only Markdown and `.txt` files, and files without an extension, get Markdown colours.
+DevText opens any text file saved as UTF-8, whatever its extension: `.txt`, `.md`, `.json`, `.vs`, source code and so on. The title bar shows the file's full path.
+
+Markdown and `.txt` files get Markdown colours. Code is coloured by language, which DevText recognises from the file name or a `#!` first line: CSS, JSON, shell, Python, Swift, R, Stata, LaTeX and [many more](https://pygments.org/languages/). Files over 500,000 characters are not coloured as code.
 
 The last 20 files you opened or saved are in **File > Open Recent**, in the sidebar (`⌥R`) and in the command palette. In the app they open in a new tab; in a terminal they replace the current file.
+
+## Brackets
+
+With the cursor on a `(`, `[` or `{`, or its closing partner, both are highlighted. When you type, the bracket just before the cursor counts too.
+
+A bracket without a partner has a red background. In code, brackets inside strings and comments are ignored. In Markdown, a pair has to be in the same paragraph, and list markers such as `1)`, inline code and math are left alone.
 
 ## Tabs and windows
 
@@ -108,7 +121,7 @@ make app     # build/DevText.app, signed with the identity in $SIGNING_IDENTITY
 make check   # tests and lint
 ```
 
-- `editor/` is the Python editor. `markdown.py`, `motions.py`, `search.py` and `files.py` are plain logic with no user interface.
+- `editor/` is the Python editor. `markdown.py`, `syntax.py`, `brackets.py`, `motions.py`, `search.py` and `files.py` are plain logic with no user interface.
 - `Sources/DevText/` is the Mac window, built on [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). `Sources/DevTextCore/` holds its testable logic.
 - The version number is set in `editor/src/devtext/__init__.py`.
 
