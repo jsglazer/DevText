@@ -1,5 +1,6 @@
 """Modal questions."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 from textual.app import ComposeResult
@@ -49,16 +50,22 @@ class ChoiceDialog(ModalScreen[str | None]):
 
 
 class PathDialog(ModalScreen[Path | None]):
-    """Ask where to save. A name that is already taken needs a second Enter."""
+    """Ask where to save. Replacing another file, or changes that another program made, needs a second Enter."""
 
     DEFAULT_CSS = _LAYOUT.format(name="PathDialog")
     BINDINGS = [Binding("escape", "dismiss(None)", show=False)]
     HEADING = "Save as"
     HINT = "Enter to save, Esc to cancel"
 
-    def __init__(self, suggested: Path, current: Path | None = None) -> None:
+    def __init__(
+        self,
+        suggested: Path,
+        current: Path | None = None,
+        changed_on_disk: Callable[[], bool] = lambda: False,
+    ) -> None:
         super().__init__()
         self._suggested, self._current = suggested, current
+        self._changed_on_disk = changed_on_disk
         self._confirmed: Path | None = None
 
     def compose(self) -> ComposeResult:
@@ -89,9 +96,13 @@ class PathDialog(ModalScreen[Path | None]):
             return "That is a folder. Add a file name"
         if not path.parent.is_dir():
             return f"There is no folder {path.parent}"
-        if path.exists() and path != self._current and path != self._confirmed:
-            self._confirmed = path
-            return f"{path.name} already exists. Press Enter again to replace it"
+        if path.exists() and path != self._confirmed:
+            if path != self._current:
+                self._confirmed = path
+                return f"{path.name} already exists. Press Enter again to replace it"
+            if self._changed_on_disk():
+                self._confirmed = path
+                return f"Another program changed {path.name}. Press Enter again to replace it"
         return None
 
     def _say(self, message: str) -> None:

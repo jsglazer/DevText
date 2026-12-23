@@ -298,6 +298,30 @@ async def test_save_warns_when_file_changed_on_disk(make):
         assert app.path.read_text() == "Xabc"
 
 
+async def test_save_as_asks_before_replacing_outside_changes(make):
+    app = make("abc")
+    async with app.run_test() as pilot:
+        await pilot.press("i", "X")
+        app.path.write_text("from elsewhere")
+        await pilot.press("alt+s", "enter")
+        assert isinstance(app.screen, PathDialog)
+        await pilot.press("enter")
+        assert isinstance(app.screen, PathDialog)
+        assert app.path.read_text() == "from elsewhere"
+        await pilot.press("enter")
+        assert app.path.read_text() == "Xabc"
+
+
+async def test_save_as_to_the_unchanged_file_needs_one_enter(make):
+    app = make("abc")
+    async with app.run_test() as pilot:
+        await pilot.press("i", "X")
+        app.action_save_as()
+        await pilot.pause()
+        await pilot.press("enter")
+        assert app.path.read_text() == "Xabc"
+
+
 async def test_untitled_save_as(tmp_path):
     app = DevTextApp(user_styles=tmp_path / "user.tcss")
     (tmp_path / "taken.md").write_text("old")

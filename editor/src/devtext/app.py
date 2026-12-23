@@ -456,8 +456,15 @@ class DevTextApp(App[None]):
             if path is not None:
                 self._write(path, then)
 
+        def changed_on_disk() -> bool:
+            try:
+                return self.path is not None and files.stamp(self.path) != self._stamp
+            except files.FileError:
+                return True
+
         if len(self.screen_stack) == 1:
-            self.push_screen(PathDialog(self.path or self._suggested_path(), self.path), chosen)
+            suggested = self.path or self._suggested_path()
+            self.push_screen(PathDialog(suggested, self.path, changed_on_disk), chosen)
 
     def _suggested_path(self) -> Path:
         headings = self.sidebar.headings
