@@ -5,13 +5,18 @@ let package = Package(
     name: "DevText",
     platforms: [.macOS(.v14)],
     dependencies: [
-        .package(url: "https://github.com/migueldeicaza/SwiftTerm", exact: "1.99.6")
+        .package(url: "https://github.com/migueldeicaza/SwiftTerm", exact: "1.99.6"),
+        .package(url: "https://github.com/jsglazer/devstyle", exact: "1.0.8"),
     ],
     targets: [
         .target(name: "DevTextCore"),
         .executableTarget(
             name: "DevText",
-            dependencies: ["DevTextCore", .product(name: "SwiftTerm", package: "SwiftTerm")]
+            dependencies: [
+                "DevTextCore",
+                .product(name: "SwiftTerm", package: "SwiftTerm"),
+                .product(name: "DevStyleKit", package: "devstyle"),
+            ]
         ),
         .testTarget(name: "DevTextCoreTests", dependencies: ["DevTextCore"]),
     ],

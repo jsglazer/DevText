@@ -1,0 +1,20 @@
+/* Your DevText styles.
+ *
+ * They are applied on top of the style profile, so write only what you want to change. Saving restyles every open
+ * document. To use an example, remove the comment marks around it. Delete this file to go back to the profile.
+ *
+ * The language is Textual CSS: https://textual.textualize.io/guide/CSS/
+ * All the default rules: https://github.com/jsglazer/DevText/blob/main/editor/src/devtext/devtext.tcss
+ */
+
+/* Change one of DevText's palette colours everywhere it is used: headings, list markers, numbers and so on.
+ * The others are $page, $page-dark, $line, $rule, $text-body, $text-bright, $text-muted, $text-dim, $blue,
+ * $lavender, $lavender-page, $green, $purple, $cyan and $red. */
+/* $peach: #ffb86c; */
+
+/* Change one colour of the profile. $ds-accent is its --ds-accent, and so on. */
+/* $ds-editor-bg: #1b1d26; */
+
+/* Change one part of the editor. */
+/* .editor--h1 { color: $ds-accent; text-style: bold; } */
+/* .editor--italic { color: $green; text-style: italic; } */

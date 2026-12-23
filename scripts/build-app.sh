@@ -36,6 +36,6 @@ find "$APP/Contents/Resources/editor" -type f \( -name '*.so' -o -name '*.dylib'
     xargs -0 codesign --force --options runtime --timestamp --sign "$IDENTITY" 2>>"$BUILD/sign.log"
 find "$APP/Contents/Resources/editor" -type d -name '*.framework' -print0 |
     xargs -0 -r codesign --force --options runtime --timestamp --sign "$IDENTITY" 2>>"$BUILD/sign.log"
-codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP" 2>>"$BUILD/sign.log"
+codesign --force --options runtime --timestamp --entitlements "$ROOT/Resources/DevText.entitlements" --sign "$IDENTITY" "$APP" 2>>"$BUILD/sign.log"
 codesign --verify --deep --strict "$APP"
 echo "Built $APP"

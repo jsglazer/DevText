@@ -21,7 +21,7 @@ DevText doesn't check for updates itself. Your version is at the right end of th
 2. Download the new `.dmg` from the latest release and open it.
 3. Drag DevText to Applications and choose **Replace**.
 
-Your styles and options are in `~/.config/devtext`, outside the app, so they are kept. If you use your own stylesheet, it still loads on top of the new defaults. A `devtext` command linked as described under [Command line](#command-line) updates with the app.
+Your styles and options are in `~/.config/devtext`, outside the app, so they are kept. Your own stylesheet still loads on top of the style profile. A `devtext` command linked as described under [Command line](#command-line) updates with the app.
 
 If you build from source instead, run `git pull` and then `make app`, quit DevText, and replace the copy in Applications with `build/DevText.app`.
 
@@ -100,9 +100,25 @@ When you start the app without choosing a file, it opens the document you last s
 
 ## Styles
 
-Every colour and text style is in one CSS file, [`devtext.tcss`](editor/src/devtext/devtext.tcss). Choose **DevText > Edit Styles…** (or run `devtext --styles`) to open your own copy at `~/.config/devtext/devtext.tcss`. Saving it restyles every open document. If the file has a mistake, DevText says so and keeps the last good styles. Delete it to go back to the defaults.
+DevText takes its colours from the shared [DevStyle](https://github.com/jsglazer/devstyle) profile. Choose one in **View > Style Profile**; open documents change straight away. While **Follow Shared Style** is ticked in that menu, your choice also applies to the other apps that share the style. Untick it to give DevText a profile of its own. The font and text size are separate, in **View > Font** and the items below it.
 
-The file uses [Textual CSS](https://textual.textualize.io/guide/CSS/), which can set colour, background, bold, italic, underline and strike. Font and text size are in the **View** menu.
+The Mac app saves the profile it is showing to `~/.config/devtext/theme.css`, and again when the profile or the Mac's light or dark appearance changes. The editor in a terminal reads that file, so it has the colours the app last showed, and an open session follows changes while the app is running. Without a usable `theme.css`, DevText uses its own dark colours.
+
+### Your own styles
+
+Choose **DevText > Edit Styles…** (or run `devtext --styles`) to open `~/.config/devtext/devtext.tcss`, which starts as a short file of examples. It is applied on top of the profile, so write only what you want to change:
+
+```css
+$peach: #ffb86c;                               /* one of DevText's palette colours, wherever it is used */
+$ds-editor-bg: #1b1d26;                        /* one colour of the profile, here --ds-editor-bg */
+.editor--h1 { color: $green; text-style: bold; }  /* one part of the editor */
+```
+
+Saving restyles every open document. If the file has a mistake, DevText says so and keeps the last good styles. Delete it to go back to the profile.
+
+The language is [Textual CSS](https://textual.textualize.io/guide/CSS/), which can set colour, background, bold, italic, underline and strike. All the default rules are in [`devtext.tcss`](editor/src/devtext/devtext.tcss), and the palette colours are in [`devstyle.py`](editor/src/devtext/devstyle.py).
+
+Up to version 1.0.6, Edit Styles made a full copy of the defaults. If you never edited yours, DevText now ignores it. If you did, it still sets every colour and hides the profile; keep only the lines you changed.
 
 ## Command line
 
@@ -121,7 +137,7 @@ make app     # build/DevText.app, signed with the identity in $SIGNING_IDENTITY
 make check   # tests and lint
 ```
 
-- `editor/` is the Python editor. `markdown.py`, `syntax.py`, `brackets.py`, `motions.py`, `search.py` and `files.py` are plain logic with no user interface.
+- `editor/` is the Python editor. `markdown.py`, `syntax.py`, `brackets.py`, `motions.py`, `search.py`, `files.py` and `devstyle.py` are plain logic with no user interface.
 - `Sources/DevText/` is the Mac window, built on [SwiftTerm](https://github.com/migueldeicaza/SwiftTerm). `Sources/DevTextCore/` holds its testable logic.
 - The version number is set in `editor/src/devtext/__init__.py`.
 

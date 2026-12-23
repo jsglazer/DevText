@@ -6,6 +6,12 @@ public struct PageColor: Equatable, Sendable {
     public let green: Double
     public let blue: Double
 
+    public init(red: Double, green: Double, blue: Double) {
+        self.red = red
+        self.green = green
+        self.blue = blue
+    }
+
     /// Parses `#rrggbb`.
     public init?(hex: String) {
         guard hex.count == 7, hex.hasPrefix("#"), let value = UInt32(hex.dropFirst(), radix: 16) else { return nil }

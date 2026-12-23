@@ -12,9 +12,10 @@ from textual.app import App, ComposeResult, SystemCommand
 from textual.binding import Binding
 from textual.containers import Horizontal
 from textual.screen import Screen
+from textual.theme import Theme
 from textual.widgets import Input, OptionList, TextArea
 
-from . import files, host, recent, search, settings, syntax
+from . import devstyle, files, host, recent, search, settings, syntax
 from .dialogs import ChoiceDialog, CommandsDialog, OpenDialog, PathDialog
 from .document import has_mixed_newlines
 from .editor import Editor
@@ -22,6 +23,7 @@ from .markdown import outline
 from .widgets import CommandBar, Sidebar, StatusBar
 
 DEFAULT_STYLES = Path(__file__).with_name("devtext.tcss")
+STARTER_STYLES = Path(__file__).with_name("starter.tcss")
 USER_STYLES = Path.home() / ".config" / "devtext" / "devtext.tcss"
 
 _WORD = re.compile(r"\w+(?:['’\-]\w+)*")
@@ -55,7 +57,9 @@ class DevTextApp(App[None]):
         self.settings = settings.load(self.settings_path)
         self.recent_path = user_styles.with_name("recent.json")
         self._recent_stamp: files.Stamp | None = None
-        super().__init__(css_path=DEFAULT_STYLES)
+        # The style profile, which DevText.app writes.
+        self.theme_path = user_styles.with_name("theme.css")
+        super().__init__()
         self.path = path.expanduser().absolute() if path else None
         text, self._stamp = files.load(self.path) if self.path else ("", None)
         self._initial_text = text
@@ -64,8 +68,15 @@ class DevTextApp(App[None]):
         self.words = 0
         self.matches: list[search.Match] = []
         self.match_index: int | None = None
+        self._theme_stamp: files.Stamp | None = None
         self._styles_stamp: files.Stamp | None = None
         self._styles_checked = False
+        self._profile = self._read_profile()
+        self._default_styles = DEFAULT_STYLES.read_text(encoding="utf-8")
+        # The user's stylesheet as it is on disk, and the last version that worked.
+        self._user_css = self._good_user_css = ""
+        default_css, _ = devstyle.compose(self._default_styles, "", self._profile)
+        self.stylesheet.add_source(default_css, read_from=(str(DEFAULT_STYLES), ""))
 
     def compose(self) -> ComposeResult:
         use_markdown, lexer = syntax.for_file(self.path, self._initial_text)
@@ -112,8 +123,8 @@ class DevTextApp(App[None]):
 
     def on_mount(self) -> None:
         self._saved_text = self.editor.text
-        self.check_user_styles()
-        self.set_interval(0.5, self.check_user_styles)
+        self.check_styles()
+        self.set_interval(0.5, self.check_styles)
         self.sidebar.show_top_list(self.settings.recent_files)
         if self._stamp is not None:
             self._add_recent()
@@ -176,48 +187,95 @@ class DevTextApp(App[None]):
 
     # ----- Styles -----
 
-    def check_user_styles(self) -> None:
-        """Load the user's stylesheet when it appears, changes or goes away."""
+    def check_styles(self) -> None:
+        """Apply the style profile and the user's stylesheet when either appears, changes or goes away."""
         if self._shutting_down:
             return
         try:
-            current = files.stamp(self.user_styles)
+            theme_stamp, styles_stamp = files.stamp(self.theme_path), files.stamp(self.user_styles)
         except files.FileError:
             return
-        if current == self._styles_stamp and self._styles_checked:
+        first = not self._styles_checked
+        theme_changed = first or theme_stamp != self._theme_stamp
+        styles_changed = first or styles_stamp != self._styles_stamp
+        if not theme_changed and not styles_changed:
             return
         self._styles_checked = True
-        previous, self._styles_stamp = self._styles_stamp, current
-        if current is not None:
-            self._load_styles([DEFAULT_STYLES, self.user_styles])
-        elif previous is not None:
-            self._load_styles([DEFAULT_STYLES])
-        self.call_after_refresh(self._write_title)
-
-    def _load_styles(self, paths: list[Path]) -> None:
-        # Start from the built-in widget rules, then add the files.
-        stylesheet = self.stylesheet.copy()
-        try:
-            for source in [key for key in stylesheet.source if key[0] == str(self.user_styles)]:
-                del stylesheet.source[source]
-            stylesheet.read_all(paths)
-            stylesheet.parse()
-        except Exception as error:  # noqa: BLE001 - Textual raises unrelated types for bad CSS.
-            self.log.error(error)
+        self._theme_stamp, self._styles_stamp = theme_stamp, styles_stamp
+        if theme_changed:
+            self._profile = self._read_profile()
+        problem = None
+        if styles_changed:
+            try:
+                css, _ = files.load(self.user_styles)
+                self._user_css = "" if devstyle.is_old_default(css) else css
+            except files.FileError as error:
+                problem = error
+        problem = self._apply_styles(self._user_css) or problem
+        if problem and styles_changed:
+            self.log.error(problem)
             self.notify(
-                f"{self.user_styles.name} has an error, so it was not applied. {_first_line(error)}",
+                f"{self.user_styles.name} has an error, so it was not applied. {_first_line(problem)}",
                 title="Styles",
                 severity="error",
                 markup=False,
             )
-            return
+        if problem and theme_changed and self._apply_styles(self._good_user_css):
+            self._apply_styles("")
+        self.call_after_refresh(self._write_title)
+
+    def _read_profile(self) -> devstyle.Profile | None:
+        try:
+            return devstyle.read_profile(self.theme_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            return None
+
+    def _apply_styles(self, user_css: str) -> Exception | None:
+        """Show the profile with a user's stylesheet on top. If that has an error, return it and change nothing."""
+        default_css, own_css = devstyle.compose(self._default_styles, user_css, self._profile)
+        stylesheet = self.stylesheet.copy()
+        try:
+            for path, css in ((DEFAULT_STYLES, default_css), (self.user_styles, own_css)):
+                stylesheet.source.pop((str(path), ""), None)
+                stylesheet.add_source(css, read_from=(str(path), ""))
+            stylesheet.parse()
+        except Exception as error:  # noqa: BLE001 - Textual raises unrelated types for bad CSS.
+            return error
+        self._good_user_css = user_css
         self.stylesheet = stylesheet
+        self._apply_theme()
         for screen in self.screen_stack:
             stylesheet.update(screen)
         self.refresh_css(animate=False)
         self.editor.notify_style_update()
         self.status.show_mode(self.editor.mode)
         self._refresh_cursor()
+        return None
+
+    def _apply_theme(self) -> None:
+        """Give Textual's own parts, such as the command palette and messages, the profile's colours."""
+        if self._profile is None:
+            self.theme = "textual-dark"
+            return
+        colors = self._profile.colors
+        name = f"devstyle-{'dark' if self._profile.dark else 'light'}"
+        self.register_theme(
+            Theme(
+                name=name,
+                dark=self._profile.dark,
+                primary=colors["accent"],
+                secondary=colors["link"],
+                accent=colors["accent"],
+                background=colors["bg"],
+                surface=colors["panel"],
+                panel=colors["raised"],
+                foreground=colors["fg"],
+                error=colors["error"],
+                warning=colors["warning"],
+                success=colors["success"],
+            )
+        )
+        self.theme = name
 
     def action_edit_styles(self) -> None:
         """Create the user's stylesheet if needed, then open it here."""
@@ -227,8 +285,16 @@ class DevTextApp(App[None]):
             try:
                 if not self.user_styles.exists():
                     self.user_styles.parent.mkdir(parents=True, exist_ok=True)
-                    files.save(self.user_styles, DEFAULT_STYLES.read_text(encoding="utf-8"))
+                    files.save(self.user_styles, STARTER_STYLES.read_text(encoding="utf-8"))
                 self._open(self.user_styles)
+                if devstyle.is_old_default(self.editor.text):
+                    self.notify(
+                        "This is an unedited copy of older defaults, so DevText ignores it. If you change it, "
+                        "all its colours replace the profile's. To start with a short file instead, delete it "
+                        "and choose Edit Styles again.",
+                        title="Styles",
+                        timeout=15,
+                    )
             except (OSError, files.FileError) as error:
                 self.notify(str(error), severity="error", markup=False)
 
@@ -623,7 +689,7 @@ class DevTextApp(App[None]):
         )
         yield SystemCommand("Toggle line wrap", "Wrap long lines, or don't", self.action_toggle_wrap)
         yield SystemCommand("Show commands", "List every key command", self.action_show_commands)
-        yield SystemCommand("Edit styles", "Open your own copy of the stylesheet", self.action_edit_styles)
+        yield SystemCommand("Edit styles", "Open your own stylesheet", self.action_edit_styles)
         yield SystemCommand("Quit", "Close DevText", self.action_request_quit)
 
 

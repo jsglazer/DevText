@@ -1,18 +1,24 @@
 import AppKit
+import DevStyleKit
 import DevTextCore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
     private var controllers: [EditorWindowController] = []
+    private lazy var style = StyleBridge()
+    private let profileMenu = NSMenu(title: "Style Profile")
     private let fontMenu = NSMenu(title: "Font")
     private let recentMenu = NSMenu(title: "Open Recent")
 
     func applicationWillFinishLaunching(_: Notification) {
         // The app adds tabs itself. AppKit's own tab menu items would also take Control-Tab from the sidebar.
         NSWindow.allowsAutomaticWindowTabbing = false
+        profileMenu.delegate = self
         fontMenu.delegate = self
         recentMenu.delegate = self
-        NSApp.mainMenu = MainMenu.make(fontMenu: fontMenu, recentMenu: recentMenu)
+        NSApp.mainMenu = MainMenu.make(fontMenu: fontMenu, profileMenu: profileMenu, recentMenu: recentMenu)
+        // The editors read the profile when they start.
+        style.save()
         FontSettings.shared.onChange = { [weak self] in
             self?.controllers.forEach { $0.applyFont() }
         }
@@ -75,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             alert.runModal()
             return
         }
-        let controller = EditorWindowController(document: document, editor: editor)
+        let controller = EditorWindowController(document: document, editor: editor, page: style.page)
         controller.onClose = { [weak self] closed in
             self?.controllers.removeAll { $0 === closed }
         }
@@ -109,7 +115,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        item.action != #selector(mergeWindows) || !otherWindows.isEmpty
+        if item.action == #selector(followSharedStyle) {
+            item.state = style.store.followsShared ? .on : .off
+            return style.store.canShare
+        }
+        return item.action != #selector(mergeWindows) || !otherWindows.isEmpty
     }
 
     // MARK: Quitting
@@ -137,7 +147,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         FontSettings.shared.family = sender.title
     }
 
+    @objc func chooseProfile(_ sender: NSMenuItem) {
+        if let id = sender.representedObject as? String { style.choose(id) }
+    }
+
+    @objc func followSharedStyle(_: Any?) {
+        style.store.setFollowsShared(!style.store.followsShared)
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
+        if menu === profileMenu {
+            showProfiles()
+            return
+        }
         if menu === recentMenu {
             showRecentFiles()
             return
@@ -149,6 +171,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             item.state = family == current ? .on : .off
             return item
         }
+    }
+
+    private func showProfiles() {
+        let showing = style.theme.profile.id
+        profileMenu.items = DSSelection.menuProfiles(style.store.profiles).map { profile in
+            let item = NSMenuItem(title: profile.name, action: #selector(chooseProfile), keyEquivalent: "")
+            item.representedObject = profile.id
+            item.state = profile.id == showing ? .on : .off
+            return item
+        }
+        profileMenu.items.append(.separator())
+        profileMenu.items.append(
+            NSMenuItem(title: "Follow Shared Style", action: #selector(followSharedStyle), keyEquivalent: "")
+        )
     }
 
     private func showRecentFiles() {

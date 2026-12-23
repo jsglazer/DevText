@@ -349,15 +349,15 @@ async def test_user_styles_apply_reload_and_survive_errors(make):
         await pilot.pause()
         assert heading_colour() == "#112233"
         app.user_styles.write_text(".editor--h1 { color: #445566; } /* longer */")
-        app.check_user_styles()
+        app.check_styles()
         await pilot.pause()
         assert heading_colour() == "#445566"
         app.user_styles.write_text(".editor--h1 { color: nonsense")
-        app.check_user_styles()
+        app.check_styles()
         await pilot.pause()
         assert heading_colour() == "#445566"
         app.user_styles.unlink()
-        app.check_user_styles()
+        app.check_styles()
         await pilot.pause()
         assert heading_colour() == "#f8d2a4"
 

@@ -2,7 +2,7 @@ import AppKit
 
 @MainActor
 enum MainMenu {
-    static func make(fontMenu: NSMenu, recentMenu: NSMenu) -> NSMenu {
+    static func make(fontMenu: NSMenu, profileMenu: NSMenu, recentMenu: NSMenu) -> NSMenu {
         let main = NSMenu()
         add("DevText", to: main, [
             item("About DevText", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
@@ -37,7 +37,7 @@ enum MainMenu {
             item("Go to Start of Line", #selector(EditorWindowController.goToLineStart), "\u{F702}"), // left arrow
             item("Go to End of Line", #selector(EditorWindowController.goToLineEnd), "\u{F703}"), // right arrow
         ])
-        add("View", to: main, viewItems(fontMenu: fontMenu))
+        add("View", to: main, viewItems(fontMenu: fontMenu, profileMenu: profileMenu))
         NSApp.windowsMenu = add("Window", to: main, [
             item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
             item("Zoom", #selector(NSWindow.performZoom(_:))),
@@ -49,7 +49,7 @@ enum MainMenu {
         return main
     }
 
-    private static func viewItems(fontMenu: NSMenu) -> [NSMenuItem] {
+    private static func viewItems(fontMenu: NSMenu, profileMenu: NSMenu) -> [NSMenuItem] {
         [
             item("Toggle Sidebar", #selector(EditorWindowController.toggleEditorSidebar), "s", [.command, .control]),
             item("Go to Outline", #selector(EditorWindowController.showOutline), "t"),
@@ -62,6 +62,7 @@ enum MainMenu {
             // The same name as in the menu that macOS shows for a tab.
             item("Move Tab to New Window", #selector(EditorWindowController.moveToNewWindow)),
             .separator(),
+            submenu("Style Profile", profileMenu),
             submenu("Font", fontMenu),
             item("Bigger", #selector(AppDelegate.makeTextBigger), "+"),
             item("Smaller", #selector(AppDelegate.makeTextSmaller), "-"),

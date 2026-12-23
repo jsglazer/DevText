@@ -11,7 +11,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalP
     private var isRunning = true
     var onClose: ((EditorWindowController) -> Void)?
 
-    init(document: EditorDocument, editor: URL) {
+    /// `page` is the colour to show until the editor reports its own.
+    init(document: EditorDocument, editor: URL, page: PageColor) {
         let frame = NSRect(x: 0, y: 0, width: 1100, height: 720)
         terminal = LocalProcessTerminalView(frame: frame)
         if case let .file(path) = document {
@@ -38,7 +39,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalP
 
         terminal.processDelegate = self
         terminal.font = FontSettings.shared.font
-        state.background = PageColor(hex: "#282a35")
+        state.background = page
         showState()
 
         terminal.startProcess(
