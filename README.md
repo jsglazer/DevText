@@ -1,5 +1,7 @@
 # DevText
 
+[![GitHub release](https://img.shields.io/github/v/release/jsglazer/DevText?logo=github)](https://github.com/jsglazer/DevText/releases) [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/jsglazer/DevText/blob/main/LICENSE) [![Made with Claude](https://img.shields.io/badge/Made_with-Claude-D97756?logo=anthropic)](https://claude.ai) [![CI](https://github.com/jsglazer/DevText/actions/workflows/ci.yml/badge.svg)](https://github.com/jsglazer/DevText/actions/workflows/ci.yml) [![CodeQL](https://github.com/jsglazer/DevText/actions/workflows/codeql.yml/badge.svg)](https://github.com/jsglazer/DevText/actions/workflows/codeql.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/jsglazer/DevText/badge)](https://securityscorecards.dev/viewer/?uri=github.com/jsglazer/DevText)
+
 A writing app for Markdown with two modes, insert and navigate. It recognises Markdown and colours it, but never renders or hides it: you always see the text you typed.
 
 DevText is a [Textual](https://textual.textualize.io) editor inside a small native Mac window. The app carries its own Python, so it needs no terminal and nothing else installed. The same editor also runs in any terminal.
@@ -78,7 +80,7 @@ Double-click to select a word, and triple-click to select the paragraph: the lin
 
 `⌃Space` starts a selection at the cursor, and every movement then extends it, including searches. `⌘C` copies it and `esc` cancels it. In navigate mode the character under the cursor is part of the selection; press `i` to type over it, cut it or delete it. If you have several keyboard layouts, macOS may use `⌃Space` to switch between them; you can turn that off in **System Settings > Keyboard > Keyboard Shortcuts > Input Sources**.
 
-In a terminal, the Option shortcuts need Option to act as Alt or Meta. `⌥F`, `⌥B`, `⌥Tab` and `⌃Tab` also need a terminal with the kitty keyboard protocol, such as Ghostty, kitty or iTerm2; others send the same codes for word movement and Shift-Tab.
+In a terminal, the Option shortcuts need Option to act as Alt or Meta. `⌥F`, `⌥B`, `⌥Tab` and `⌃Tab` also need a terminal with the kitty keyboard protocol, such as Ghostty, kitty or iTerm2; others send the same codes for word movement and Shift-Tab. The `⌘` arrows, and `⌘B` for the sidebar, work only in terminals that pass `⌘` on.
 
 ## Search
 
