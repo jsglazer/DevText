@@ -215,6 +215,79 @@ async def test_a_selection_can_be_replaced_or_made_in_insert_mode(make):
         assert app.editor.selection.is_empty
 
 
+@pytest.mark.parametrize("mode", ["navigate", "insert"])
+@pytest.mark.parametrize(
+    ("key", "selected"),
+    [
+        ("shift+super+left", "two "), ("shift+super+right", "words"),
+        ("shift+home", "two "), ("shift+end", "words"),
+        ("shift+super+up", "one\ntwo "), ("shift+super+down", "words\nend"),
+    ],
+)  # fmt: skip
+async def test_shift_command_arrows_select(make, mode, key, selected):
+    app = make("one\ntwo words\nend")
+    async with app.run_test() as pilot:
+        if mode == "insert":
+            await pilot.press("i")
+        app.editor.go_to(1, 4)
+        await pilot.press(key)
+        assert app.editor.selected_text == selected
+        await pilot.press("ctrl+c")
+        assert app.clipboard == selected
+
+
+async def test_command_arrows_move_and_extend_a_control_space_selection(make):
+    app = make("one\ntwo words\nend")
+    async with app.run_test() as pilot:
+        await pilot.press("super+down")
+        assert app.editor.cursor_location == (2, 2)
+        await pilot.press("super+up")
+        assert app.editor.cursor_location == (0, 0)
+        assert app.editor.selection.is_empty
+        await pilot.press("ctrl+space", "super+down", "ctrl+c")
+        assert app.clipboard == app.editor.text
+
+
+@pytest.mark.parametrize("key", ["alt+b", "super+b"])
+async def test_sidebar_opens_and_closes_in_either_mode(make, key):
+    app = make("one")
+    async with app.run_test() as pilot:
+        for mode in ("navigate", "insert"):
+            assert app.editor.mode == mode
+            hidden = app.sidebar.has_class("-hidden")
+            await pilot.press(key)
+            assert app.sidebar.has_class("-hidden") != hidden
+            await pilot.press(key)
+            assert app.sidebar.has_class("-hidden") == hidden
+            app.editor.focus()
+            await pilot.press("i")
+        assert app.editor.text == "ione"
+
+
+@pytest.mark.parametrize(
+    ("times", "place", "selected"),
+    [
+        (1, (2, 5), ""), (2, (2, 5), "don't"), (3, (2, 5), "I don't know.\nMore text"),
+        (4, (2, 5), "I don't know.\nMore text"), (2, (3, 30), "text"), (2, (1, 0), ""), (3, (1, 0), ""),
+        (3, (0, 1), "top"),
+    ],
+)  # fmt: skip
+async def test_clicks_select_a_word_then_the_paragraph(make, times, place, selected):
+    app = make("top\n\nI don't know.\nMore text\n\nlast")
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        row, column = place
+        text = app.editor.content_region.offset - app.editor.region.offset
+        offset = (text.x + app.editor.gutter_width + column, text.y + row)
+        await pilot.click(app.editor, offset=offset, times=times)
+        assert app.editor.selected_text == selected
+        assert not app.screen.selections  # Textual's own selection of whole widgets stays off.
+        await pilot.press("ctrl+c")
+        assert not selected or app.clipboard == selected
+        await pilot.press("h")
+        assert app.editor.selection.is_empty
+
+
 # ----- Lines -----
 
 

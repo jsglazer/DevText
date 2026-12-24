@@ -8,17 +8,20 @@ trap 'rm -rf "$LOGS"' EXIT
 cd "$ROOT/editor"
 uv sync --quiet
 
-# The app tests are split by name. The last part is everything that the others leave out.
+# The app and code tests are split by name. The last part of each is everything that the others leave out.
 A="save or search or recent or outside or refresh"
 B="mode or sidebar or outline or list or line"
-names=(app-1 app-2 app-3 swift)
+C="select or click or command or sidebar"
+names=(app-1 app-2 app-3 swift code-1 code-2)
 part() { uv run pytest -q -p no:cacheprovider "$@"; }
 part tests/test_app.py -k "$A" >"$LOGS/app-1" 2>&1 & pids=($!)
 part tests/test_app.py -k "($B) and not ($A)" >"$LOGS/app-2" 2>&1 & pids+=($!)
 part tests/test_app.py -k "not ($A) and not ($B)" >"$LOGS/app-3" 2>&1 & pids+=($!)
 swift test --package-path "$ROOT" >"$LOGS/swift" 2>&1 & pids+=($!)
+part tests/test_code.py -k "$C" >"$LOGS/code-1" 2>&1 & pids+=($!)
+part tests/test_code.py -k "not ($C)" >"$LOGS/code-2" 2>&1 & pids+=($!)
 for file in tests/test_*.py; do
-    [ "$file" = tests/test_app.py ] && continue
+    case "$file" in tests/test_app.py | tests/test_code.py) continue ;; esac
     names+=("$(basename "$file" .py)")
     part "$file" >"$LOGS/$(basename "$file" .py)" 2>&1 & pids+=($!)
 done

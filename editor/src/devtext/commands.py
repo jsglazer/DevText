@@ -34,6 +34,9 @@ COMMANDS: dict[str, list[tuple[str, str]]] = {
     ],
     "Either mode": [
         ("⌘← ⌘→", "Start and end of line"),
+        ("⌘↑ ⌘↓", "Top and bottom"),
+        ("⇧⌘ arrow", "Select to the start or end of the line, or to the top or bottom"),
+        ("2 clicks", "Select a word; 3 clicks select the paragraph"),
         ("^space", "Start a selection; move to extend it, ^c copies, esc cancels"),
         ("⌥s", "Save"),
         ("f12", "Save as"),
@@ -45,7 +48,7 @@ COMMANDS: dict[str, list[tuple[str, str]]] = {
         ("^tab", "Switch the sidebar between outline and recent files"),
         ("⌥tab", "Next sidebar section"),
         ("⇧⌥tab", "Previous sidebar section"),
-        ("⌥b", "Show or hide the sidebar"),
+        ("⌘b ⌥b", "Show or hide the sidebar"),
         ("⌥l", "Show or hide line numbers"),
         ("⌥w", "Wrap or unwrap long lines"),
         ("⌥p", "Command palette"),
@@ -61,6 +64,14 @@ _EITHER_KEYS = {
     "end": "End of line",
     "super+left": "Start of line",
     "super+right": "End of line",
+    "super+up": "Top",
+    "super+down": "Bottom",
+    "shift+home": "Select to start of line",
+    "shift+end": "Select to end of line",
+    "shift+super+left": "Select to start of line",
+    "shift+super+right": "Select to end of line",
+    "shift+super+up": "Select to top",
+    "shift+super+down": "Select to bottom",
     "ctrl+c": "Copy",
     "ctrl+z": "Undo",
     "ctrl+y": "Redo",
@@ -108,5 +119,7 @@ INSERT_KEYS = _EITHER_KEYS | {
 
 def describe(name: str, keys: str) -> str:
     """Name a command and the keys that ran it, such as ``Down: 5j``."""
-    symbols = keys.replace("ctrl+", "^").replace("alt+", "⌥").replace("escape", "esc")
+    symbols = keys.replace("escape", "esc")
+    for modifier, symbol in (("ctrl+", "^"), ("alt+", "⌥"), ("shift+", "⇧"), ("super+", "⌘")):
+        symbols = symbols.replace(modifier, symbol)
     return f"{name}: {symbols}"

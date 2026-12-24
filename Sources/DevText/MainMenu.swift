@@ -25,19 +25,7 @@ enum MainMenu {
             item("Save As…", #selector(EditorWindowController.saveDocumentAs), "s", [.command, .shift]),
             item("Refresh from Disk", #selector(EditorWindowController.refreshDocument), "r", [.command, .shift]),
         ])
-        add("Edit", to: main, [
-            item("Undo", #selector(EditorWindowController.undo), "z"),
-            item("Redo", #selector(EditorWindowController.redo), "z", [.command, .shift]),
-            .separator(),
-            item("Cut", #selector(EditorWindowController.cutText), "x"),
-            item("Copy", #selector(EditorWindowController.copyText), "c"),
-            item("Paste", #selector(EditorWindowController.pasteText), "v"),
-            item("Select All", #selector(EditorWindowController.selectAllText), "a"),
-            .separator(),
-            item("Find…", #selector(EditorWindowController.findText), "f"),
-            item("Go to Start of Line", #selector(EditorWindowController.goToLineStart), "\u{F702}"), // left arrow
-            item("Go to End of Line", #selector(EditorWindowController.goToLineEnd), "\u{F703}"), // right arrow
-        ])
+        add("Edit", to: main, editItems())
         add("View", to: main, viewItems(fontMenu: fontMenu, profileMenu: profileMenu))
         NSApp.windowsMenu = add("Window", to: main, [
             item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
@@ -50,9 +38,34 @@ enum MainMenu {
         return main
     }
 
+    private static let upArrow = "\u{F700}", downArrow = "\u{F701}", leftArrow = "\u{F702}", rightArrow = "\u{F703}"
+
+    private static func editItems() -> [NSMenuItem] {
+        [
+            item("Undo", #selector(EditorWindowController.undo), "z"),
+            item("Redo", #selector(EditorWindowController.redo), "z", [.command, .shift]),
+            .separator(),
+            item("Cut", #selector(EditorWindowController.cutText), "x"),
+            item("Copy", #selector(EditorWindowController.copyText), "c"),
+            item("Paste", #selector(EditorWindowController.pasteText), "v"),
+            item("Select All", #selector(EditorWindowController.selectAllText), "a"),
+            .separator(),
+            item("Find…", #selector(EditorWindowController.findText), "f"),
+            item("Go to Start of Line", #selector(EditorWindowController.goToLineStart), leftArrow),
+            item("Go to End of Line", #selector(EditorWindowController.goToLineEnd), rightArrow),
+            item("Go to Top", #selector(EditorWindowController.goToDocumentStart), upArrow),
+            item("Go to Bottom", #selector(EditorWindowController.goToDocumentEnd), downArrow),
+            .separator(),
+            item("Select to Start of Line", #selector(EditorWindowController.selectToLineStart), leftArrow, [.command, .shift]),
+            item("Select to End of Line", #selector(EditorWindowController.selectToLineEnd), rightArrow, [.command, .shift]),
+            item("Select to Top", #selector(EditorWindowController.selectToDocumentStart), upArrow, [.command, .shift]),
+            item("Select to Bottom", #selector(EditorWindowController.selectToDocumentEnd), downArrow, [.command, .shift]),
+        ]
+    }
+
     private static func viewItems(fontMenu: NSMenu, profileMenu: NSMenu) -> [NSMenuItem] {
         [
-            item("Toggle Sidebar", #selector(EditorWindowController.toggleEditorSidebar), "s", [.command, .control]),
+            item("Toggle Sidebar", #selector(EditorWindowController.toggleEditorSidebar), "b"),
             item("Go to Outline", #selector(EditorWindowController.showOutline), "t"),
             item("Go to Recent Files", #selector(EditorWindowController.showRecentFiles), "r"),
             item("Switch Outline and Recent Files", #selector(EditorWindowController.switchSidebarList), "\t", .control),

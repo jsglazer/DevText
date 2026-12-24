@@ -39,6 +39,12 @@ public enum EditorKey {
     public static let lineWrap = option("w")
     public static let lineStart: [UInt8] = Array("\u{1B}[H".utf8) // home
     public static let lineEnd: [UInt8] = Array("\u{1B}[F".utf8) // end
+    public static let selectToLineStart: [UInt8] = Array("\u{1B}[1;2H".utf8) // shift+home
+    public static let selectToLineEnd: [UInt8] = Array("\u{1B}[1;2F".utf8) // shift+end
+    public static let documentStart: [UInt8] = Array("\u{1B}[1;9A".utf8) // super+up
+    public static let documentEnd: [UInt8] = Array("\u{1B}[1;9B".utf8) // super+down
+    public static let selectToDocumentStart: [UInt8] = Array("\u{1B}[1;10A".utf8) // shift+super+up
+    public static let selectToDocumentEnd: [UInt8] = Array("\u{1B}[1;10B".utf8) // shift+super+down
     public static let outline = option("t")
     public static let recentFiles = option("r")
     public static let refresh: [UInt8] = Array("\u{1B}[114;4u".utf8) // alt+shift+r

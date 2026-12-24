@@ -44,7 +44,7 @@ class DevTextApp(App[None]):
         Binding("ctrl+tab", "switch_list", "Outline or recent files", priority=True),
         Binding("alt+tab", "sidebar_section(1)", "Next sidebar section", priority=True),
         Binding("alt+shift+tab", "sidebar_section(-1)", "Previous sidebar section", priority=True),
-        Binding("alt+b", "toggle_sidebar", "Sidebar", priority=True),
+        Binding("alt+b,super+b", "toggle_sidebar", "Sidebar", priority=True),
         Binding("alt+l", "toggle_line_numbers", "Line numbers", priority=True),
         Binding("alt+w", "toggle_wrap", "Line wrap", priority=True),
         # Textual's own ctrl+q quits without asking about unsaved changes, so it stays replaced.

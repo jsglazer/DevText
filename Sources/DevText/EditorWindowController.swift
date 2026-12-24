@@ -145,6 +145,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalP
     @objc func toggleLineWrap(_: Any?) { terminal.send(EditorKey.lineWrap) }
     @objc func goToLineStart(_: Any?) { terminal.send(EditorKey.lineStart) }
     @objc func goToLineEnd(_: Any?) { terminal.send(EditorKey.lineEnd) }
+    @objc func goToDocumentStart(_: Any?) { terminal.send(EditorKey.documentStart) }
+    @objc func goToDocumentEnd(_: Any?) { terminal.send(EditorKey.documentEnd) }
+    @objc func selectToLineStart(_: Any?) { terminal.send(EditorKey.selectToLineStart) }
+    @objc func selectToLineEnd(_: Any?) { terminal.send(EditorKey.selectToLineEnd) }
+    @objc func selectToDocumentStart(_: Any?) { terminal.send(EditorKey.selectToDocumentStart) }
+    @objc func selectToDocumentEnd(_: Any?) { terminal.send(EditorKey.selectToDocumentEnd) }
     @objc func showPalette(_: Any?) { terminal.send(EditorKey.palette) }
 
     // MARK: Editor process

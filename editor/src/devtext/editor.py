@@ -65,6 +65,9 @@ class Editor(TextArea):
     Editor, Editor:focus { border: none; }
     """
 
+    # Textual would also select the whole widget on a double click.
+    ALLOW_SELECT = False
+
     COMPONENT_CLASSES = {f"editor--{name}" for name in _STYLES}
 
     BINDINGS = [
@@ -74,9 +77,16 @@ class Editor(TextArea):
         Binding("ctrl+n", "cursor_down", show=False),
         Binding("ctrl+p", "cursor_up", show=False),
         Binding("ctrl+h", "delete_left", show=False),
-        # Command and an arrow, in terminals that pass them on. DevText.app sends home and end.
+        # Command and an arrow, in terminals that pass them on. For left and right, DevText.app sends
+        # home and end instead, which also work in the search box.
         Binding("super+left", "cursor_line_start", show=False),
         Binding("super+right", "cursor_line_end", show=False),
+        Binding("super+up", "cursor_document_start", show=False),
+        Binding("super+down", "cursor_document_end", show=False),
+        Binding("shift+super+left", "cursor_line_start(True)", show=False),
+        Binding("shift+super+right", "cursor_line_end(True)", show=False),
+        Binding("shift+super+up", "cursor_document_start(True)", show=False),
+        Binding("shift+super+down", "cursor_document_end(True)", show=False),
         Binding("alt+left", "cursor_word_left", show=False),
         Binding("alt+right", "cursor_word_right", show=False),
         Binding("alt+backspace", "delete_word_left", show=False),
@@ -348,6 +358,18 @@ class Editor(TextArea):
     def on_mouse_down(self) -> None:
         self._anchor = None
 
+    def on_click(self, event: events.Click) -> None:
+        """Select the word under a double click, and the paragraph under a triple click."""
+        if event.chain < 2:
+            return
+        lines = self.document.lines
+        place = self.get_target_document_location(event)
+        if event.chain == 2:
+            self.selection = Selection(*motions.word_at(lines, place, prose=self.lexer is None))
+        else:
+            self.selection = Selection(*motions.paragraph_at(lines, place))
+        self.record_cursor_width()
+
     def action_select_all(self) -> None:
         self._anchor = None
         super().action_select_all()
@@ -371,6 +393,22 @@ class Editor(TextArea):
 
     def action_cursor_right(self, select: bool = False) -> None:
         super().action_cursor_right(select or self._anchor is not None)
+
+    def action_cursor_line_end(self, select: bool = False) -> None:
+        if select and self._anchor is None:
+            # Past the last character in navigate mode too, so that it is selected.
+            self.move_cursor(super().get_cursor_line_end_location(), select=True)
+        else:
+            super().action_cursor_line_end(select)
+
+    def action_cursor_document_start(self, select: bool = False) -> None:
+        self.move_cursor((0, 0), select=select)
+
+    def action_cursor_document_end(self, select: bool = False) -> None:
+        end = self.document.end
+        if self.mode == NAVIGATE and (not select or self._anchor is not None):
+            end = motions.clamp(self.document.lines, end)
+        self.move_cursor(end, select=select)
 
     def get_cursor_line_start_location(self, smart_home: bool = False) -> Location:
         # TextArea stops at the first character when lines don't wrap. Always go to the start.

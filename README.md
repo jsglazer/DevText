@@ -55,6 +55,9 @@ In insert mode the Mac's usual control keys work: `ctrl+f` `ctrl+b` `ctrl+n` `ct
 | Key | Mac menu | Does |
 |---|---|---|
 | `⌘←` `⌘→` | `⌘←` `⌘→` | Start and end of the line; in a wrapped paragraph, of the screen row |
+| `⌘↑` `⌘↓` | `⌘↑` `⌘↓` | Top and bottom of the document |
+| `⇧⌘←` `⇧⌘→` | `⇧⌘←` `⇧⌘→` | Select to the start or end of the line |
+| `⇧⌘↑` `⇧⌘↓` | `⇧⌘↑` `⇧⌘↓` | Select to the top or bottom of the document |
 | `⌃Space` | | Start a selection, described below |
 | `⌥S` | `⌘S` | Save |
 | `F12` | `⇧⌘S` | Save as |
@@ -65,11 +68,13 @@ In insert mode the Mac's usual control keys work: `ctrl+f` `ctrl+b` `ctrl+n` `ct
 | `⌥R` | `⌘R` | Go to the recent files; move with `j` `k`, open with `enter` |
 | `⌃Tab` | `⌃Tab` | Switch the top of the sidebar between the outline and the recent files; DevText remembers the choice |
 | `⌥Tab` | | Move through the sidebar: outline or recent files, search, results. `⇧⌥Tab` goes back, `esc` returns to the text |
-| `⌥B` | `⌃⌘S` | Show or hide the sidebar |
+| `⌥B` | `⌘B` | Show or hide the sidebar |
 | `⌥L` | `⌘L` | Show or hide line numbers; DevText remembers the choice |
 | `⌥W` | `⌃⌘W` | Wrap long lines, or let them run off the side; DevText remembers the choice |
 | `⌥P` | `⇧⌘P` | Command palette |
 | `⌥Q` | `⌘Q` | Quit |
+
+Double-click to select a word, and triple-click to select the paragraph: the lines around it up to the nearest blank ones.
 
 `⌃Space` starts a selection at the cursor, and every movement then extends it, including searches. `⌘C` copies it and `esc` cancels it. In navigate mode the character under the cursor is part of the selection; press `i` to type over it, cut it or delete it. If you have several keyboard layouts, macOS may use `⌃Space` to switch between them; you can turn that off in **System Settings > Keyboard > Keyboard Shortcuts > Input Sources**.
 

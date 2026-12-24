@@ -4,6 +4,7 @@ Every motion keeps the cursor on a character, as Vim's normal mode does: the las
 ``len(line) - 1``, or 0 when the line is empty.
 """
 
+import re
 from collections.abc import Callable, Sequence
 
 Lines = Sequence[str]
@@ -105,6 +106,33 @@ def paragraph_back(lines: Lines, position: Position) -> Position:
     while row > 0 and lines[row].strip():
         row -= 1
     return row, 0
+
+
+_WORDS = re.compile(r"\w+|\s+|[^\w\s]+")
+# In prose, an apostrophe inside a word is part of it.
+_PROSE_WORDS = re.compile(r"\w+(?:['’]\w+)*|\s+|[^\w\s]+")
+
+
+def word_at(lines: Lines, position: Position, *, prose: bool = False) -> tuple[Position, Position]:
+    """The start and end of the word, spaces or punctuation at a place. The end is past the last character."""
+    row, column = position
+    line = lines[row]
+    column = min(column, last_column(line))
+    for word in (_PROSE_WORDS if prose else _WORDS).finditer(line):
+        if column < word.end():
+            return (row, word.start()), (row, word.end())
+    return (row, 0), (row, 0)
+
+
+def paragraph_at(lines: Lines, position: Position) -> tuple[Position, Position]:
+    """The start and end of the lines around a place up to the nearest blank ones, as for { and }."""
+    first = last = position[0]
+    if lines[first].strip():
+        while first > 0 and lines[first - 1].strip():
+            first -= 1
+        while last + 1 < len(lines) and lines[last + 1].strip():
+            last += 1
+    return (first, 0), (last, len(lines[last]))
 
 
 def left(lines: Lines, position: Position) -> Position:
