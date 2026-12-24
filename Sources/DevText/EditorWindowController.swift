@@ -10,6 +10,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalP
     private(set) var state: HostState
     private var isRunning = true
     var onClose: ((EditorWindowController) -> Void)?
+    /// Runs when this tab comes to the front or gets another name.
+    var onTabChange: (() -> Void)?
 
     /// `page` is the colour to show until the editor reports its own.
     init(document: EditorDocument, editor: URL, page: PageColor) {
@@ -70,6 +72,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalP
         guard let window else { return }
         window.title = state.displayPath
         window.tab.title = state.displayName
+        onTabChange?()
         window.representedURL = state.path.map { URL(fileURLWithPath: $0) }
         window.isDocumentEdited = state.isUnsaved
         if let page = state.background {
@@ -80,7 +83,21 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalP
         }
     }
 
+    /// Gives the tab that shows in its window a coloured background. macOS chooses the colour of the text itself.
+    func colourTab(background: NSColor) {
+        guard let window else { return }
+        let isShowing = (window.tabGroup?.selectedWindow ?? window) === window
+        window.tab.attributedTitle = isShowing ? NSAttributedString(
+            string: "  \(state.displayName)  ",
+            attributes: [.backgroundColor: background, .font: NSFont.boldSystemFont(ofSize: 11)]
+        ) : nil
+    }
+
     // MARK: Window
+
+    func windowDidBecomeMain(_: Notification) {
+        onTabChange?()
+    }
 
     func windowShouldClose(_: NSWindow) -> Bool {
         guard isRunning, state.isUnsaved else { return true }
@@ -112,6 +129,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalP
 
     @objc func saveDocument(_: Any?) { terminal.send(EditorKey.save) }
     @objc func saveDocumentAs(_: Any?) { terminal.send(EditorKey.saveAs) }
+    @objc func refreshDocument(_: Any?) { terminal.send(EditorKey.refresh) }
     @objc func undo(_: Any?) { terminal.send(EditorKey.undo) }
     @objc func redo(_: Any?) { terminal.send(EditorKey.redo) }
     @objc func cutText(_: Any?) { terminal.send(EditorKey.cut) }

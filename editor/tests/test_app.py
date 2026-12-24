@@ -1,11 +1,13 @@
 """Tests that drive the whole app with keys."""
 
+import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from textual import events
 
-from devtext import __version__, host, recent, settings
+from devtext import __version__, files, host, recent, settings
 from devtext.app import DevTextApp
 from devtext.dialogs import ChoiceDialog, CommandsDialog, OpenDialog, PathDialog
 
@@ -585,3 +587,83 @@ async def test_saving_remembers_the_last_edited_file(make):
         assert settings.load(app.settings_path).last_edited == str(app.path)
         await pilot.press("alt+l")
         assert settings.load(app.settings_path).last_edited == str(app.path)
+
+
+async def outside_change(app, pilot, text):
+    app.path.write_text(text)
+    for _ in range(2):
+        app.check_file()
+    await pilot.pause()
+
+
+async def test_an_outside_change_shows_and_keeps_the_place(make):
+    app = make("one\ntwo\nthree")
+    async with app.run_test() as pilot:
+        await pilot.press("j", "l")
+        await outside_change(app, pilot, "zero\none\ntwo and more")
+        assert app.editor.text == "zero\none\ntwo and more"
+        assert app.editor.cursor_location == (1, 1) and not app.unsaved
+        # A shorter file moves the cursor back to its end.
+        await pilot.press("G")
+        await outside_change(app, pilot, "x")
+        assert app.editor.text == "x" and app.editor.cursor_location[0] == 0
+        await pilot.press("i", "Y", "alt+s")
+        assert app.path.read_text() in {"Yx", "xY"} and not app.unsaved
+
+
+async def test_an_outside_change_leaves_unsaved_text_alone(make):
+    app = make("abc")
+    async with app.run_test() as pilot:
+        await pilot.press("i", "X")
+        await outside_change(app, pilot, "from elsewhere")
+        assert app.editor.text == "Xabc" and app.unsaved
+        assert len(app._notifications) == 1
+        app.check_file()
+        assert len(app._notifications) == 1
+        # Refreshing asks first, and Esc keeps the text.
+        await pilot.press("alt+shift+r")
+        assert isinstance(app.screen, ChoiceDialog)
+        await pilot.press("escape")
+        assert app.editor.text == "Xabc"
+        await pilot.press("alt+shift+r", "right", "enter")
+        assert app.editor.text == "from elsewhere" and not app.unsaved
+
+
+async def test_a_deleted_file_keeps_its_text(make):
+    app = make("abc")
+    async with app.run_test() as pilot:
+        app.path.unlink()
+        app.check_file()
+        app.check_file()
+        await pilot.press("alt+shift+r")
+        assert app.editor.text == "abc"
+
+
+def test_recovery_copies_are_found(tmp_path, monkeypatch):
+    monkeypatch.setattr(files.tempfile, "tempdir", str(tmp_path))
+    path = tmp_path / "docs" / "b.md"
+    path.parent.mkdir()
+    path.write_text("saved")
+    old = files.time.time() - 60
+    for name, text in {
+        "devtext-x1-b.md": "lost",
+        "devtext-x2-b.md": "saved",
+        "devtext-x3-a-b.md": "other",
+    }.items():
+        (tmp_path / name).write_text(text)
+        os.utime(tmp_path / name, (old, old))
+    (tmp_path / "devtext-x4-b.md").write_text("being saved now")
+    assert files.recovery_copies(path) == [tmp_path / "devtext-x1-b.md"]
+
+
+def test_windows_do_not_lose_each_others_options(tmp_path):
+    path = tmp_path / "config" / "settings.json"
+    with ThreadPoolExecutor(8) as pool:
+        list(
+            pool.map(
+                lambda n: settings.change(path, **{("wrap", "line_numbers")[n % 2]: n % 2 == 1}), range(40)
+            )
+        )
+    saved = settings.load(path)
+    assert saved.line_numbers and not saved.wrap
+    assert [item.name for item in path.parent.iterdir()] == ["settings.json"]

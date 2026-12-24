@@ -41,6 +41,7 @@ public enum EditorKey {
     public static let lineEnd: [UInt8] = Array("\u{1B}[F".utf8) // end
     public static let outline = option("t")
     public static let recentFiles = option("r")
+    public static let refresh: [UInt8] = Array("\u{1B}[114;4u".utf8) // alt+shift+r
     public static let switchList: [UInt8] = Array("\u{1B}[9;5u".utf8) // ctrl+tab
     public static let sidebar = option("b")
     public static let palette = option("p")

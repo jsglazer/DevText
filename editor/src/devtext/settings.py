@@ -1,7 +1,10 @@
 """Options that are remembered between sessions."""
 
+import contextlib
+import fcntl
 import json
-from dataclasses import asdict, dataclass
+import os
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from . import files
@@ -33,9 +36,27 @@ def load(path: Path) -> Settings:
         return Settings()
 
 
-def save(path: Path, settings: Settings) -> None:
+def change(path: Path, **changes: bool | str) -> None:
+    """Change some options in the saved file. Other windows wait, so that none of their changes gets lost."""
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
+        folder = os.open(path.parent, os.O_RDONLY)
+        try:
+            fcntl.flock(folder, fcntl.LOCK_EX)
+            _save(path.resolve(), replace(load(path), **changes))
+        finally:
+            os.close(folder)
     except OSError as error:
-        raise files.FileError(f"Can't create {path.parent}: {error.strerror}") from error
-    files.save(path, json.dumps(asdict(settings), indent=2) + "\n")
+        raise files.FileError(f"Can't save {path}: {error.strerror}") from error
+
+
+def _save(path: Path, settings: Settings) -> None:
+    """Replace the file in one step, so that nobody reads half of it."""
+    new = path.with_name(f"{path.name}.new")
+    try:
+        new.write_text(json.dumps(asdict(settings), indent=2) + "\n", encoding="utf-8")
+        new.replace(path)
+    except OSError:
+        with contextlib.suppress(OSError):
+            new.unlink()
+        raise

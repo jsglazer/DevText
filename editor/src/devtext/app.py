@@ -40,6 +40,7 @@ class DevTextApp(App[None]):
         Binding("alt+f", "search", "Search", priority=True),
         Binding("alt+t", "outline", "Outline", priority=True),
         Binding("alt+r", "recent", "Recent files", priority=True),
+        Binding("alt+shift+r,alt+R", "refresh_file", "Read the file again", priority=True),
         Binding("ctrl+tab", "switch_list", "Outline or recent files", priority=True),
         Binding("alt+tab", "sidebar_section(1)", "Next sidebar section", priority=True),
         Binding("alt+shift+tab", "sidebar_section(-1)", "Previous sidebar section", priority=True),
@@ -62,6 +63,8 @@ class DevTextApp(App[None]):
         super().__init__()
         self.path = path.expanduser().absolute() if path else None
         text, self._stamp = files.load(self.path) if self.path else ("", None)
+        # A change by another program: the version that has settled, and the last one the person was told about.
+        self._seen_stamp = self._told_stamp = self._stamp
         self._initial_text = text
         self._saved_text = ""
         self.unsaved = False
@@ -130,10 +133,12 @@ class DevTextApp(App[None]):
             self._add_recent()
         self.check_recent()
         self.set_interval(0.5, self.check_recent)
+        self.set_interval(0.5, self.check_file)
         self.editor.focus()
         self._refresh_document()
         self._refresh_mode()
         self._warn_about_newlines(self._initial_text)
+        self._offer_recovery()
 
     def _warn_about_newlines(self, text: str) -> None:
         if has_mixed_newlines(text):
@@ -313,6 +318,104 @@ class DevTextApp(App[None]):
         self._add_recent()
         self.report(f"Opened {path.name}")
         self.action_focus_editor()
+
+    # ----- Changes by other programs -----
+
+    def check_file(self) -> None:
+        """Read the file again when another program changes it. Unsaved changes stay, with a message."""
+        if self._shutting_down or self.path is None or len(self.screen_stack) > 1:
+            return
+        try:
+            current = files.stamp(self.path)
+        except files.FileError:
+            return
+        # Wait until a change has settled, so that a file is not read while it is being written.
+        settled, self._seen_stamp = current == self._seen_stamp, current
+        if current == self._stamp:
+            self._told_stamp = current
+            return
+        if not settled or current == self._told_stamp:
+            return
+        self._told_stamp = current
+        if current is None:
+            self.notify(
+                f"{self.path.name} was moved or deleted. Save to write it again.",
+                severity="warning",
+                markup=False,
+            )
+        elif self.unsaved:
+            keys = "⇧⌘R" if host.is_hosted() else "⇧⌥R"
+            self.notify(
+                f"Another program changed {self.path.name}. {keys} shows its version. Saving asks which to keep.",
+                severity="warning",
+                timeout=15,
+                markup=False,
+            )
+        else:
+            self._reload()
+
+    def action_refresh_file(self) -> None:
+        """Read the file from disk again, asking first if that discards changes."""
+        if len(self.screen_stack) > 1:
+            return
+        self.report("Read the file again")
+        if self.path is None:
+            self.notify("This document has not been saved yet")
+            return
+        if not self.unsaved:
+            self._reload()
+            return
+
+        def answered(answer: str | None) -> None:
+            if answer == "reload":
+                self._reload()
+
+        self.push_screen(
+            ChoiceDialog(
+                f"Read {self.path.name} from disk again?",
+                "Your unsaved changes will be lost.",
+                {"cancel": "Cancel", "reload": "Discard changes"},
+            ),
+            answered,
+        )
+
+    def _reload(self) -> None:
+        """Show the file as it is on disk, at the same place."""
+        if self.path is None:
+            return
+        try:
+            text, current = files.load(self.path)
+        except files.FileError as error:
+            self.notify(str(error), severity="error", markup=False)
+            return
+        if current is None:
+            self.notify(f"{self.path.name} is no longer there", severity="error", markup=False)
+            return
+        self._stamp = self._seen_stamp = self._told_stamp = current
+        if text != self.editor.text:
+            editor = self.editor
+            (row, column), scroll = editor.cursor_location, editor.scroll_offset
+            editor.load_text(text)
+            row = min(row, editor.document.line_count - 1)
+            editor.go_to(row, min(column, len(editor.document.get_line(row))), center=False)
+            editor.scroll_to(scroll.x, scroll.y, animate=False)
+        self._saved_text = self.editor.text
+        self._set_unsaved(False)
+        self._refresh_document()
+        self.report(f"Read {self.path.name} again")
+
+    def _offer_recovery(self) -> None:
+        """Say where the text of an interrupted save is."""
+        if self.path is None:
+            return
+        for copy in files.recovery_copies(self.path):
+            self.notify(
+                f"Saving {self.path.name} was interrupted before. The text from then is in {copy}",
+                title="Recovered text",
+                severity="warning",
+                timeout=30,
+                markup=False,
+            )
 
     # ----- Recent files -----
 
@@ -660,7 +763,7 @@ class DevTextApp(App[None]):
         """Change options here and in the saved file, keeping what other windows saved there."""
         self.settings = replace(self.settings, **changes)
         try:
-            settings.save(self.settings_path, replace(settings.load(self.settings_path), **changes))
+            settings.change(self.settings_path, **changes)
         except files.FileError as error:
             self.notify(str(error), severity="error", markup=False)
 
@@ -679,6 +782,7 @@ class DevTextApp(App[None]):
         yield SystemCommand("Save", "Save the document", self.action_save)
         yield SystemCommand("Save as", "Save under another name", self.action_save_as)
         yield SystemCommand("Open", "Open another file", self.action_open)
+        yield SystemCommand("Read the file again", "Show the file as it is on disk", self.action_refresh_file)
         yield SystemCommand("Recent files", "List recent files in the sidebar", self.action_recent)
         for path in self.sidebar.recent_files:
             if path != self.path:

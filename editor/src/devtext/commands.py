@@ -38,6 +38,7 @@ COMMANDS: dict[str, list[tuple[str, str]]] = {
         ("⌥s", "Save"),
         ("f12", "Save as"),
         ("⌥o", "Open a file"),
+        ("⇧⌥r", "Read the file from disk again"),
         ("⌥f", "Search"),
         ("⌥t", "Outline"),
         ("⌥r", "Recent files"),

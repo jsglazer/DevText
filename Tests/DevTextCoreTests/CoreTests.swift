@@ -44,6 +44,7 @@ func rejectsBadColours(hex: String) {
 @Test func menuKeysMatchTheEditor() {
     #expect(EditorKey.save == Array("\u{1B}[115;3u".utf8))
     #expect(EditorKey.lineWrap == Array("\u{1B}[119;3u".utf8))
+    #expect(EditorKey.refresh == Array("\u{1B}[114;4u".utf8))
     #expect(EditorKey.quit == Array("\u{1B}[113;3u".utf8))
 }
 

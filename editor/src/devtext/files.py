@@ -2,9 +2,13 @@
 
 import os
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
+RECOVERY_PREFIX = "devtext-"
+# Seconds after which a recovery copy can't belong to a save that is still going on.
+RECOVERY_AGE = 10
 MARKDOWN_SUFFIXES = {"", ".md", ".markdown", ".mdown", ".mkd", ".qmd", ".rmd", ".txt"}
 
 
@@ -60,7 +64,7 @@ def save(path: Path, text: str) -> Stamp | None:
         raise FileError("The text has characters that can't be saved as UTF-8") from error
     recovery = None
     try:
-        descriptor, name = tempfile.mkstemp(prefix="devtext-", suffix=f"-{path.name[-80:]}")
+        descriptor, name = tempfile.mkstemp(prefix=RECOVERY_PREFIX, suffix=_recovery_suffix(path))
         _write(descriptor, data)
         recovery = Path(name)
         _write(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644), data)
@@ -69,6 +73,27 @@ def save(path: Path, text: str) -> Stamp | None:
         raise FileError(f"Can't save {path.name}: {error.strerror}{kept}") from error
     recovery.unlink(missing_ok=True)
     return stamp(path)
+
+
+def _recovery_suffix(path: Path) -> str:
+    return f"-{path.name[-80:]}"
+
+
+def recovery_copies(path: Path) -> list[Path]:
+    """Copies left by interrupted saves of a file with this name, if they hold something else than the file."""
+    found = []
+    try:
+        data = path.read_bytes() if path.exists() else b""
+        for copy in Path(tempfile.gettempdir()).glob(f"{RECOVERY_PREFIX}*"):
+            # The middle is what mkstemp made up. It has no "-", so "b.md" does not match a copy of "a-b.md".
+            middle = copy.name.removeprefix(RECOVERY_PREFIX).removesuffix(_recovery_suffix(path))
+            if not copy.name.endswith(_recovery_suffix(path)) or "-" in middle:
+                continue
+            if time.time() - copy.stat().st_mtime > RECOVERY_AGE and copy.read_bytes() not in (b"", data):
+                found.append(copy)
+    except OSError:
+        return []
+    return found
 
 
 def _write(descriptor: int, data: bytes) -> None:

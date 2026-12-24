@@ -59,6 +59,7 @@ In insert mode the Mac's usual control keys work: `ctrl+f` `ctrl+b` `ctrl+n` `ct
 | `⌥S` | `⌘S` | Save |
 | `F12` | `⇧⌘S` | Save as |
 | `⌥O` | `⌘O` | Open |
+| `⇧⌥R` | `⇧⌘R` | Read the file from disk again; it asks first if you have unsaved changes |
 | `⌥F` | `⌘F` | Search |
 | `⌥T` | `⌘T` | Go to the outline; move with `j` `k`, jump with `enter` |
 | `⌥R` | `⌘R` | Go to the recent files; move with `j` `k`, open with `enter` |
@@ -84,6 +85,8 @@ DevText opens any text file saved as UTF-8, whatever its extension: `.txt`, `.md
 
 Markdown and `.txt` files get Markdown colours. Code is coloured by language, which DevText recognises from the file name or a `#!` first line: CSS, JSON, shell, Python, Swift, R, Stata, LaTeX and [many more](https://pygments.org/languages/). Files over 500,000 characters are not coloured as code.
 
+If another program changes the open file, DevText shows the new version within a second and keeps your place. With unsaved changes it leaves your text alone and tells you.
+
 The last 20 files you opened or saved are in **File > Open Recent**, in the sidebar (`⌥R`) and in the command palette. In the app they open in a new tab; in a terminal they replace the current file.
 
 ## Brackets
@@ -94,7 +97,7 @@ A bracket without a partner has a red background. In code, brackets inside strin
 
 ## Tabs and windows
 
-In the app, every document opens in a tab of the front window. `⇧⌘[` and `⇧⌘]` go to the previous and next tab, and `⌘W` closes one. To give a tab its own window, choose **View > Move Tab to New Window**, or right-click the tab. That window can have tabs of its own. **Window > Merge All Windows** puts everything back together.
+In the app, every document opens in a tab of the front window. `⇧⌘[` and `⇧⌘]` go to the previous and next tab, and `⌘W` closes one. The name of the open tab has a coloured background, based on the accent colour of the style profile. To give a tab its own window, choose **View > Move Tab to New Window**, or right-click the tab. That window can have tabs of its own. **Window > Merge All Windows** puts everything back together.
 
 When you start the app without choosing a file, it opens the document you last saved.
 

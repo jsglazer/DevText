@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         NSApp.mainMenu = MainMenu.make(fontMenu: fontMenu, profileMenu: profileMenu, recentMenu: recentMenu)
         // The editors read the profile when they start.
         style.save()
+        style.onChange = { [weak self] in self?.colourTabs() }
         FontSettings.shared.onChange = { [weak self] in
             self?.controllers.forEach { $0.applyFont() }
         }
@@ -85,12 +86,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         controller.onClose = { [weak self] closed in
             self?.controllers.removeAll { $0 === closed }
         }
+        controller.onTabChange = { [weak self] in self?.colourTabs() }
         let host = window ?? frontWindow
         controllers.append(controller)
         if let host, let tab = controller.window {
             (host.tabGroup?.windows.last ?? host).addTabbedWindow(tab, ordered: .above)
         }
         controller.showWindow(nil)
+    }
+
+    private func colourTabs() {
+        // Halfway to the page, because the text on it is white in dark windows and black in light ones.
+        let accent = style.color("accent")
+        let background = accent.blended(withFraction: 0.5, of: style.color("editor-bg")) ?? accent
+        controllers.forEach { $0.colourTab(background: background) }
     }
 
     /// The editor window nearest the front. Tabs that aren't showing and minimized windows don't count.

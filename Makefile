@@ -1,6 +1,6 @@
 # make app     build and sign build/DevText.app
 # make dmg     build, notarize and package dist/DevText-<version>.dmg
-# make test    editor tests and Swift tests
+# make test    every test, in parallel
 # make lint    ruff and SwiftLint
 # make check   test and lint
 .PHONY: app dmg test lint check
@@ -12,8 +12,7 @@ dmg:
 	scripts/make-dmg.sh
 
 test:
-	cd editor && uv run pytest -q
-	swift test
+	scripts/test.sh
 
 lint:
 	cd editor && uv run ruff check . && uv run ruff format --check .

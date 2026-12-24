@@ -23,6 +23,7 @@ enum MainMenu {
             item("Close", #selector(NSWindow.performClose(_:)), "w"),
             item("Save", #selector(EditorWindowController.saveDocument), "s"),
             item("Save As…", #selector(EditorWindowController.saveDocumentAs), "s", [.command, .shift]),
+            item("Refresh from Disk", #selector(EditorWindowController.refreshDocument), "r", [.command, .shift]),
         ])
         add("Edit", to: main, [
             item("Undo", #selector(EditorWindowController.undo), "z"),
