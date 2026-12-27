@@ -151,6 +151,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, LocalP
     @objc func selectToLineEnd(_: Any?) { terminal.send(EditorKey.selectToLineEnd) }
     @objc func selectToDocumentStart(_: Any?) { terminal.send(EditorKey.selectToDocumentStart) }
     @objc func selectToDocumentEnd(_: Any?) { terminal.send(EditorKey.selectToDocumentEnd) }
+    @objc func moveLinesUp(_: Any?) { terminal.send(EditorKey.moveLinesUp) }
+    @objc func moveLinesDown(_: Any?) { terminal.send(EditorKey.moveLinesDown) }
     @objc func showPalette(_: Any?) { terminal.send(EditorKey.palette) }
 
     // MARK: Editor process

@@ -1,14 +1,16 @@
 """The text area: Markdown and code colouring, search highlights, and insert and navigate modes."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from pygments.lexer import Lexer
 from rich.style import Style
 from rich.text import Text
 from textual import events
 from textual.binding import Binding
-from textual.document._document import Location, Selection
+from textual.document._document import EditResult, Location, Selection
 from textual.document._document_navigator import DocumentNavigator
+from textual.document._edit import Edit
 from textual.document._wrapped_document import WrappedDocument
 from textual.geometry import Region
 from textual.message import Message
@@ -60,6 +62,18 @@ class _Line(Text):
             super().stylize(style, start, end)
 
 
+@dataclass
+class _LineMove(Edit):
+    """An edit that leaves a given selection, also when it is redone."""
+
+    selection: Selection
+
+    def do(self, text_area: TextArea, record_selection: bool = True) -> EditResult:
+        result = super().do(text_area, record_selection)
+        self._updated_selection = self.selection
+        return result
+
+
 class Editor(TextArea):
     DEFAULT_CSS = """
     Editor, Editor:focus { border: none; }
@@ -90,6 +104,8 @@ class Editor(TextArea):
         Binding("alt+left", "cursor_word_left", show=False),
         Binding("alt+right", "cursor_word_right", show=False),
         Binding("alt+backspace", "delete_word_left", show=False),
+        Binding("alt+ctrl+up", "move_lines(-1)", show=False),
+        Binding("alt+ctrl+down", "move_lines(1)", show=False),
     ]
 
     mode: reactive[str] = reactive(NAVIGATE)
@@ -385,6 +401,38 @@ class Editor(TextArea):
         if text := self.get_text_range(*sorted(self._selected_range())):
             self.app.copy_to_clipboard(text)
         self._stop_selecting()
+
+    # ----- Moving lines -----
+
+    def _selected_rows(self) -> tuple[int, int]:
+        """The first and last line that the selection touches, or the cursor's line."""
+        (first, _), (last, column) = sorted(self.selection)
+        # A selection that ends at the start of a line leaves that line out, except where Control-Space
+        # selects the character under the cursor.
+        on_character = self._anchor is not None and self.mode == NAVIGATE
+        if last > first and column == 0 and not on_character:
+            last -= 1
+        return first, last
+
+    def action_move_lines(self, step: int) -> None:
+        """Swap the selected lines, or the cursor's line, with the line above (-1) or below (1)."""
+        lines = self.document.lines
+        first, last = self._selected_rows()
+        top, bottom = min(first, first + step), max(last, last + step)
+        if top < 0 or bottom >= len(lines):
+            return
+        block = lines[first : last + 1]
+        moved = [*block, lines[top]] if step < 0 else [lines[bottom], *block]
+
+        def follow(location: Location) -> Location:
+            row, column = location[0] + step, location[1]
+            return (row, column) if row < len(lines) else (bottom, len(moved[-1]))
+
+        anchor = self._anchor and follow(self._anchor)
+        selection = Selection(follow(self.selection.start), follow(self.selection.end))
+        text = self.document.newline.join(moved)
+        self.edit(_LineMove(text, (top, 0), (bottom, len(lines[bottom])), False, selection))
+        self._anchor = anchor  # Every edit clears it.
 
     # ----- Moving -----
 

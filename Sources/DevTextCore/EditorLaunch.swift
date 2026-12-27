@@ -45,6 +45,8 @@ public enum EditorKey {
     public static let documentEnd: [UInt8] = Array("\u{1B}[1;9B".utf8) // super+down
     public static let selectToDocumentStart: [UInt8] = Array("\u{1B}[1;10A".utf8) // shift+super+up
     public static let selectToDocumentEnd: [UInt8] = Array("\u{1B}[1;10B".utf8) // shift+super+down
+    public static let moveLinesUp: [UInt8] = Array("\u{1B}[1;7A".utf8) // alt+ctrl+up
+    public static let moveLinesDown: [UInt8] = Array("\u{1B}[1;7B".utf8) // alt+ctrl+down
     public static let outline = option("t")
     public static let recentFiles = option("r")
     public static let refresh: [UInt8] = Array("\u{1B}[114;4u".utf8) // alt+shift+r

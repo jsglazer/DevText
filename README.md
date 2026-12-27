@@ -60,6 +60,7 @@ In insert mode the Mac's usual control keys work: `ctrl+f` `ctrl+b` `ctrl+n` `ct
 | `⌘↑` `⌘↓` | `⌘↑` `⌘↓` | Top and bottom of the document |
 | `⇧⌘←` `⇧⌘→` | `⇧⌘←` `⇧⌘→` | Select to the start or end of the line |
 | `⇧⌘↑` `⇧⌘↓` | `⇧⌘↑` `⇧⌘↓` | Select to the top or bottom of the document |
+| `⌃⌥↑` `⌃⌥↓` | `⌃⌥↑` `⌃⌥↓` | Move the current line, or all the lines the selection touches, up or down |
 | `⌃Space` | | Start a selection, described below |
 | `⌥S` | `⌘S` | Save |
 | `F12` | `⇧⌘S` | Save as |

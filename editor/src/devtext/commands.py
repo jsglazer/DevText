@@ -38,6 +38,7 @@ COMMANDS: dict[str, list[tuple[str, str]]] = {
         ("⇧⌘ arrow", "Select to the start or end of the line, or to the top or bottom"),
         ("2 clicks", "Select a word; 3 clicks select the paragraph"),
         ("^space", "Start a selection; move to extend it, ^c copies, esc cancels"),
+        ("^⌥↑ ^⌥↓", "Move the line, or the selected lines, up or down"),
         ("⌥s", "Save"),
         ("f12", "Save as"),
         ("⌥o", "Open a file"),
@@ -78,6 +79,8 @@ _EITHER_KEYS = {
     "f7": "Select all",
     "alt+left": "Back a word",
     "alt+right": "Forward a word",
+    "alt+ctrl+up": "Move lines up",
+    "alt+ctrl+down": "Move lines down",
 }
 NAVIGATE_KEYS = _EITHER_KEYS | {
     "h": "Left",

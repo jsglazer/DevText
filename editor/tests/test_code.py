@@ -291,6 +291,67 @@ async def test_clicks_select_a_word_then_the_paragraph(make, times, place, selec
 # ----- Lines -----
 
 
+@pytest.mark.parametrize("mode", ["navigate", "insert"])
+@pytest.mark.parametrize(
+    ("start", "end", "key", "text", "moved_start", "moved_end"),
+    [
+        ((1, 1), (1, 1), "up", "bb\na\n\ndd", (0, 1), (0, 1)),
+        ((1, 1), (1, 1), "down", "a\n\nbb\ndd", (2, 1), (2, 1)),
+        ((0, 0), (0, 0), "up", "a\nbb\n\ndd", (0, 0), (0, 0)),
+        ((3, 1), (3, 1), "down", "a\nbb\n\ndd", (3, 1), (3, 1)),
+        ((0, 1), (1, 1), "down", "\na\nbb\ndd", (1, 1), (2, 1)),
+        # Selected backwards.
+        ((3, 1), (1, 1), "up", "bb\n\ndd\na", (2, 1), (0, 1)),
+        # The line that the selection ends at the start of stays.
+        ((0, 0), (1, 0), "down", "bb\na\n\ndd", (1, 0), (2, 0)),
+        ((2, 0), (3, 0), "down", "a\nbb\ndd\n", (3, 0), (3, 0)),
+    ],
+)  # fmt: skip
+async def test_lines_move(make, mode, start, end, key, text, moved_start, moved_end):
+    app = make("a\nbb\n\ndd")
+    async with app.run_test() as pilot:
+        if mode == "insert":
+            await pilot.press("i")
+        app.editor.selection = editor.Selection(start, end)
+        await pilot.press(f"alt+ctrl+{key}")
+        assert app.editor.text == text
+        assert app.editor.selection == (moved_start, moved_end)
+        assert app.editor.mode == mode
+
+
+async def test_moved_lines_are_undone_and_redone(make):
+    app = make("a\nb\nc")
+    async with app.run_test() as pilot:
+        await pilot.press("alt+ctrl+down", "alt+ctrl+down", "alt+ctrl+down")
+        assert (app.editor.text, app.editor.cursor_location) == ("b\nc\na", (2, 0))
+        assert app.unsaved
+        await pilot.press("u")
+        assert (app.editor.text, app.editor.cursor_location) == ("b\na\nc", (1, 0))
+        await pilot.press("ctrl+r")
+        assert (app.editor.text, app.editor.cursor_location) == ("b\nc\na", (2, 0))
+        await pilot.press("u", "u")
+        assert app.editor.text == "a\nb\nc"
+
+
+async def test_control_space_selection_moves_with_its_lines(make):
+    app = make("a\nb\nc\nd")
+    async with app.run_test() as pilot:
+        # The cursor is on the first character of b, which is part of the selection.
+        await pilot.press("ctrl+space", "j", "alt+ctrl+down", "alt+ctrl+down")
+        assert app.editor.text == "c\nd\na\nb"
+        await pilot.press("alt+ctrl+up", "ctrl+c")
+        assert app.editor.text == "c\na\nb\nd"
+        assert app.clipboard == "a\nb"
+
+
+async def test_moving_lines_keeps_windows_newlines(make):
+    app = make("")
+    async with app.run_test() as pilot:
+        app.editor.load_text("a\r\nb\r\nc")
+        await pilot.press("alt+ctrl+down")
+        assert app.editor.text == "b\r\na\r\nc"
+
+
 @pytest.mark.parametrize(("start", "end"), [("home", "end"), ("super+left", "super+right")])
 async def test_start_and_end_of_line(make, start, end):
     app = make("  one two\nthree", "a.xyz")

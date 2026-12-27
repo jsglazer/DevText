@@ -60,6 +60,9 @@ enum MainMenu {
             item("Select to End of Line", #selector(EditorWindowController.selectToLineEnd), rightArrow, [.command, .shift]),
             item("Select to Top", #selector(EditorWindowController.selectToDocumentStart), upArrow, [.command, .shift]),
             item("Select to Bottom", #selector(EditorWindowController.selectToDocumentEnd), downArrow, [.command, .shift]),
+            .separator(),
+            item("Move Lines Up", #selector(EditorWindowController.moveLinesUp), upArrow, [.control, .option]),
+            item("Move Lines Down", #selector(EditorWindowController.moveLinesDown), downArrow, [.control, .option]),
         ]
     }
 
